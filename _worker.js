@@ -364,13 +364,13 @@ export default {
           const sel=ta.value.slice(ta.selectionStart,ta.selectionEnd)||placeholder;
           insertAtCursor(before+sel+after);}
         function linePrefix(prefix){const ta=document.getElementById('content');
-          const s=ta.selectionStart;const lineStart=ta.value.lastIndexOf('\n',s-1)+1;
+          const s=ta.selectionStart;const lineStart=ta.value.lastIndexOf(String.fromCharCode(10),s-1)+1;
           ta.value=ta.value.slice(0,lineStart)+prefix+ta.value.slice(lineStart);ta.focus();}
         async function uploadImg(file){if(!file)return;
           document.getElementById('msg').textContent='图片上传中…';
           const form=new FormData();form.append('file',file);
           const r=await fetch('/api/upload',{method:'POST',body:form});const d=await r.json();
-          if(r.ok){insertAtCursor('\n![]('+d.url+')\n');document.getElementById('msg').textContent='图片已插入 ✓';}
+          if(r.ok){insertAtCursor(String.fromCharCode(10)+'![]('+d.url+')'+String.fromCharCode(10));document.getElementById('msg').textContent='图片已插入 ✓';}
           else document.getElementById('msg').textContent=d.error||'上传失败';}
         document.getElementById('content').addEventListener('paste',e=>{
           const item=[...(e.clipboardData||{}).items||[]].find(i=>i.type.startsWith('image/'));
