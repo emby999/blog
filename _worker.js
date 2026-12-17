@@ -87,7 +87,7 @@ article p{margin:10px 0}
 .link-name{display:block;font-weight:700;color:var(--accent);overflow-wrap:anywhere}
 .link-url{display:block;color:var(--muted);font-size:13px;line-height:1.5;text-decoration:none;overflow-wrap:anywhere;word-break:break-all}
 .link-url:hover{color:var(--accent);text-decoration:underline}
-body::before{content:'';position:fixed;inset:0;background:url(/bg) center top/cover no-repeat;opacity:1;z-index:-1}
+${noBg ? 'body::before{display:none}.admin-item{background:#fffdf9}input,textarea{background:#fffdf9;color:#222;text-shadow:none}@media(prefers-color-scheme:dark){.admin-item,input,textarea{background:#211d1a;color:#eee}}' : ''}body::before{content:'';position:fixed;inset:0;background:url(/bg) center top/cover no-repeat;opacity:1;z-index:-1}
 @media(prefers-color-scheme:dark){body::before{opacity:.6}}
 .cat-grid,.post-full,.post-card{backdrop-filter:none;-webkit-backdrop-filter:none}
 .search input{background:rgba(255,255,255,0);backdrop-filter:none;-webkit-backdrop-filter:none}
@@ -112,7 +112,7 @@ button.danger{background:#dc2626}.row{display:flex;gap:10px;align-items:center;f
 @media(max-width:560px){header.site{padding:36px 0 20px;border-bottom:1px solid var(--line);margin-bottom:20px}header.site h1{margin:0;font-size:27px;letter-spacing:.02em;font-weight:800}.post-item{padding:20px}article h1{font-size:25px}}
 `
 
-function layout(title, body, desc) {
+function layout(title, body, desc, noBg) {
   return new Response(`<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
 <meta name="description" content="${esc(desc || SITE_DESC)}">
@@ -332,7 +332,7 @@ export default {
           <button onclick="login()">登录</button><p id="err" style="color:#dc2626"></p></div>
           <script>async function login(){const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:document.getElementById('pw').value})});
           if(r.ok)location.reload();else document.getElementById('err').textContent='密码错误';}
-          document.getElementById('pw').addEventListener('keydown',e=>{if(e.key==='Enter')login()});</script>`);
+          document.getElementById('pw').addEventListener('keydown',e=>{if(e.key==='Enter')login()});</script>`, null, true);
       }
       return layout('写文章', `
         <div class="row" style="justify-content:space-between"><h2 id="formTitle">写新文章</h2>
@@ -415,7 +415,7 @@ export default {
         document.getElementById('content').addEventListener('paste',e=>{
           const item=[...(e.clipboardData||{}).items||[]].find(i=>i.type.startsWith('image/'));
           if(item){e.preventDefault();uploadImg(item.getAsFile());}});
-                load();</script>`);
+                load();</script>`, null, true);
     }
 
     // ---- 文章页 ----
