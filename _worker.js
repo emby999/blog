@@ -1,5 +1,5 @@
 // 个人博客：文章存 KV，/admin 网页后台写作发布
-const SITE_NAME = '我的博客';
+const SITE_NAME = '小七的小破站';
 const SITE_DESC = '记录技术与生活';
 
 async function sha256(text) {
