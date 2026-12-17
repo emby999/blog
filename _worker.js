@@ -61,6 +61,10 @@ article blockquote{border-left:3px solid var(--accent);margin:18px 0;padding:2px
 article table{border-collapse:collapse;width:100%;margin:16px 0;font-size:15px}
 article th,article td{border:1px solid var(--line);padding:8px 12px;text-align:left}
 a{color:var(--accent)}footer{color:var(--muted);font-size:13px;text-align:center;padding:28px 20px;border-top:1px solid var(--line)}
+.cat-item{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px 26px;margin:14px 0;box-shadow:var(--shadow);text-decoration:none;transition:transform .15s ease,border-color .15s ease}
+.cat-item:hover{transform:translateY(-2px);border-color:var(--accent)}
+.cat-name{font-size:20px;font-weight:700;color:var(--text)}
+.cat-count{color:var(--muted);font-size:14px;white-space:nowrap}
 .empty{text-align:center;color:var(--muted);padding:64px 0}
 input,textarea{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font-size:16px;font-family:inherit}
 input:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
@@ -85,6 +89,18 @@ function fmtDate(ts) {
   return new Date(ts).toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'Asia/Shanghai' });
 }
 
+
+function postCard(p) {
+  return `<div class="post-item"><h2><a href="/post/${p.id}">${esc(p.title)}</a></h2>
+    <div class="meta">${fmtDate(p.created)}${p.category ? ' · ' + esc(p.category) : ''}</div>
+    ${p.excerpt ? `<p class="excerpt">${esc(p.excerpt)}</p>` : ''}
+    <a class="read-more" href="/post/${p.id}">阅读全文 →</a></div>`;
+}
+function searchBox(q) {
+  return `<form action="/search" method="get" style="margin:4px 0 22px">
+    <input name="q" value="${esc(q)}" placeholder="搜索文章…" autocomplete="off"></form>`;
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -103,19 +119,20 @@ export default {
       if (path === '/api/posts' && request.method === 'POST') {
         const body = await request.json().catch(() => ({}));
         const title = (body.title || '').trim(), content = body.content || '';
+        const category = (body.category || '').trim() || '未分类';
         if (!title) return json({ error: '标题不能为空' }, 400);
         const now = Date.now();
         if (body.id) {
           const item = index.find(p => p.id === body.id);
           if (!item) return json({ error: '文章不存在' }, 404);
-          item.title = title; item.updated = now;
+          item.title = title; item.category = category; item.updated = now;
           item.excerpt = makeExcerpt(content);
           await env.KV.put('post:' + body.id, JSON.stringify({ ...item, content }));
           await saveIndex(env, index);
           return json(item);
         }
         const id = now.toString(36) + Math.random().toString(36).slice(2, 6);
-        const item = { id, title, created: now, updated: now, excerpt: makeExcerpt(content) };
+        const item = { id, title, category, created: now, updated: now, excerpt: makeExcerpt(content) };
         index.unshift(item);
         await env.KV.put('post:' + id, JSON.stringify({ ...item, content }));
         await saveIndex(env, index);
@@ -150,27 +167,28 @@ export default {
         <button class="ghost" onclick="resetForm()">新建</button></div>
         <input type="hidden" id="postId">
         <div class="field"><label>标题</label><input id="title" placeholder="文章标题"></div>
+        <div class="field"><label>分类</label><input id="category" list="catList" placeholder="比如：Quantumult X / CF相关"><datalist id="catList"></datalist></div>
         <div class="field"><label>正文（支持 Markdown）</label><textarea id="content" placeholder="开始写吧…"></textarea></div>
         <div class="row"><button onclick="publish()">发布</button><span id="msg" class="meta"></span></div>
         <h3 style="margin-top:40px">已发布</h3><div id="list"></div>
         <script>
-        async function load(){const posts=await(await fetch('/api/posts')).json();
+        async function load(){const posts=await(await fetch('/api/posts')).json();document.getElementById('catList').innerHTML=[...new Set(posts.map(p=>p.category).filter(Boolean))].map(c=>'<option value="'+c.replace(/"/g,'&quot;')+'">').join('');
           document.getElementById('list').innerHTML=posts.length?posts.map(p=>
           '<div class="admin-item"><div><strong>'+p.title.replace(/</g,'&lt;')+'</strong><div class="meta">'+new Date(p.created).toLocaleString('zh-CN')+'</div></div>'+
           '<div class="row"><button class="ghost" onclick="edit(\\''+p.id+'\\')">编辑</button>'+
           '<button class="danger" onclick="del(\\''+p.id+'\\')">删除</button></div></div>').join(''):'<p class="meta">还没有文章</p>';}
         async function publish(){const body={id:document.getElementById('postId').value||undefined,
-          title:document.getElementById('title').value,content:document.getElementById('content').value};
+          title:document.getElementById('title').value,category:document.getElementById('category').value,content:document.getElementById('content').value};
           const r=await fetch('/api/posts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
           const d=await r.json();document.getElementById('msg').textContent=r.ok?'已发布 ✓':(d.error||'失败');
           if(r.ok){resetForm();load();}}
         async function edit(id){const p=await(await fetch('/api/posts/'+id)).json();
-          document.getElementById('postId').value=p.id;document.getElementById('title').value=p.title;
+          document.getElementById('postId').value=p.id;document.getElementById('title').value=p.title;document.getElementById('category').value=p.category||'';
           document.getElementById('content').value=p.content;document.getElementById('formTitle').textContent='编辑文章';
           window.scrollTo({top:0,behavior:'smooth'});}
         async function del(id){if(!confirm('确定删除这篇文章？'))return;
           await fetch('/api/posts/'+id,{method:'DELETE'});load();}
-        function resetForm(){document.getElementById('postId').value='';document.getElementById('title').value='';
+        function resetForm(){document.getElementById('postId').value='';document.getElementById('title').value='';document.getElementById('category').value='';
           document.getElementById('content').value='';document.getElementById('formTitle').textContent='写新文章';}
         load();</script>`);
     }
@@ -190,14 +208,38 @@ export default {
         <script>document.getElementById('body').innerHTML=DOMPurify.sanitize(marked.parse(${JSON.stringify(post.content)}));</script>`);
     }
 
-    // ---- 首页 ----
+    // ---- 搜索 ----
+    if (path === '/search') {
+      const q = (url.searchParams.get('q') || '').trim().toLowerCase();
+      const index = await getIndex(env);
+      const hits = q ? index.filter(p => (p.title + ' ' + (p.category || '') + ' ' + (p.excerpt || '')).toLowerCase().includes(q)) : [];
+      const body = searchBox(q) + (hits.length ? hits.map(postCard).join('')
+        : `<div class="empty">没找到「${esc(q)}」相关的内容</div>`);
+      return layout('搜索 · ' + SITE_NAME, body);
+    }
+
+    // ---- 分类页 ----
+    const cm = path.match(/^\/category\/(.+)$/);
+    if (cm) {
+      const name = decodeURIComponent(cm[1]);
+      const index = await getIndex(env);
+      const posts = index.filter(p => (p.category || '未分类') === name);
+      const body = `<p class="meta"><a href="/">← 全部分类</a></p><h2 style="font-size:26px;margin:6px 0 4px">${esc(name)}</h2>`
+        + `<p class="meta">共 ${posts.length} 篇</p>`
+        + (posts.length ? posts.map(postCard).join('') : '<div class="empty">这个分类下还没有文章</div>');
+      return layout(name + ' · ' + SITE_NAME, body);
+    }
+
+    // ---- 首页：只显示分类 ----
     if (path === '/') {
       const index = await getIndex(env);
-      const body = index.length ? index.map(p => `
-        <div class="post-item"><h2><a href="/post/${p.id}">${esc(p.title)}</a></h2>
-        <div class="meta">${fmtDate(p.created)}</div>
-        ${p.excerpt ? `<p class="excerpt">${esc(p.excerpt)}</p>` : ''}<a class="read-more" href="/post/${p.id}">阅读全文 →</a></div>`).join('')
-        : '<div class="empty">还没有文章，去 <a href="/admin">后台</a> 写第一篇吧</div>';
+      const counts = {};
+      for (const p of index) counts[p.category || '未分类'] = (counts[p.category || '未分类'] || 0) + 1;
+      const cats = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+      const body = searchBox('') + (cats.length ? cats.map(([name, n]) => `
+        <a class="cat-item" href="/category/${encodeURIComponent(name)}">
+          <span class="cat-name">${esc(name)}</span><span class="cat-count">${n} 篇 →</span></a>`).join('')
+        : '<div class="empty">还没有文章，去 <a href="/admin">后台</a> 写第一篇吧</div>');
       return layout(SITE_NAME, body);
     }
     return layout('未找到', '<div class="empty">页面不存在，<a href="/">回首页</a></div>');
