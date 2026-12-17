@@ -33,8 +33,8 @@ async function getIndex(env) {
 async function saveIndex(env, index) { await env.KV.put('posts:index', JSON.stringify(index)); }
 
 const CSS = `
-:root{--bg:#f7f5f0;--card:rgba(255,253,249,.72);--text:#1c1917;--muted:#78716c;--line:#e7e2d9;--accent:#9a3412;--accent-soft:#fdf0e7;--shadow:0 1px 2px rgba(28,25,23,.05),0 8px 24px -12px rgba(28,25,23,.18)}
-@media(prefers-color-scheme:dark){:root{--bg:#121110;--card:rgba(28,26,24,.72);--text:#ede8e0;--muted:#a39e93;--line:#2e2a26;--accent:#fb923c;--accent-soft:#2a1e14;--shadow:none}}
+:root{--bg:#f7f5f0;--card:rgba(255,253,249,.58);--text:#1c1917;--muted:#78716c;--line:#e7e2d9;--accent:#9a3412;--accent-soft:#fdf0e7;--shadow:0 1px 2px rgba(28,25,23,.05),0 8px 24px -12px rgba(28,25,23,.18)}
+@media(prefers-color-scheme:dark){:root{--bg:#121110;--card:rgba(28,26,24,.58);--text:#ede8e0;--muted:#a39e93;--line:#2e2a26;--accent:#fb923c;--accent-soft:#2a1e14;--shadow:none}}
 *{box-sizing:border-box}
 html,body{max-width:100%;overflow-x:hidden}body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;line-height:1.8;-webkit-font-smoothing:antialiased;overflow-wrap:anywhere}
 .wrap{max-width:720px;margin:0 auto;padding:0 20px 72px}
@@ -87,11 +87,11 @@ article p{margin:10px 0}
 .link-name{display:block;font-weight:700;color:var(--accent);overflow-wrap:anywhere}
 .link-url{display:block;color:var(--muted);font-size:13px;line-height:1.5;text-decoration:none;overflow-wrap:anywhere;word-break:break-all}
 .link-url:hover{color:var(--accent);text-decoration:underline}
-body::before{content:'';position:fixed;inset:0;background:url(/bg) center/cover no-repeat;opacity:.55;z-index:-1}
-@media(prefers-color-scheme:dark){body::before{opacity:.35}}
+body::before{content:'';position:fixed;inset:0;background:url(/bg) center top/cover no-repeat;opacity:.85;z-index:-1}
+@media(prefers-color-scheme:dark){body::before{opacity:.6}}
 .cat-grid,.post-full,.post-card{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-.search input{background:rgba(255,253,249,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-@media(prefers-color-scheme:dark){.search input{background:rgba(32,28,24,.72)}}
+.search input{background:rgba(255,253,249,.58);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+@media(prefers-color-scheme:dark){.search input{background:rgba(28,26,24,.58)}}
 header.site h1,header.site p{text-shadow:0 1px 8px rgba(255,255,255,.65)}
 @media(prefers-color-scheme:dark){header.site h1,header.site p{text-shadow:0 1px 8px rgba(0,0,0,.7)}}
 .empty{text-align:center;color:var(--muted);padding:64px 0}
@@ -221,7 +221,7 @@ export default {
       return json({ url: '/img/' + id });
     }
     if (path === '/bg') {
-      const bgIds = ["mxree3iz2ncw3w", "mxreeaa36iyhqg", "mxreem6i7h418d", "mxreewmb7oml35", "mxref419kb08ny", "mxref9qzo3kuhg", "mxrefdx0jmszon", "bg1a2837bde0500", "bg1a2837bde0501", "bg1a2837bde0602", "bg1a2837bde0703", "bg1a2837bde0704", "bg1a2837bde0805", "bg1a2837be01a06", "bg1a2837be02207", "bg1a2837be06c08", "bg1a2837be0aa09", "bg1a2837be0d110", "bg1a2837be0d411", "bg1a2837be1c112", "bg1a2837be22713", "bg1a2837be2a414", "bg1a2837be2fa15", "bg1a2837be30316", "bg1a2837be32817", "bg1a2837be35018", "bg1a2837be42e19", "bg1a2837be4e720", "bg1a2837be4f721", "bg1a2837be53f22", "bg1a2837be57623", "bg1a2837be5ad24", "bg1a2837be6a625", "bg1a2837be6ce26", "bg1a2837be71127", "bg1a2837be71728", "bg1a2837be78329", "bg1a2837be78430", "bg1a2837be84a31", "bg1a2837be8ab32", "bg1a2837be90933", "bg1a2837be96f34"];
+      const bgIds = ["p1a28380319100", "p1a28380319101", "p1a28380319202", "p1a28380319503", "p1a28380319604", "p1a28380319905", "p1a2838034cd06", "p1a2838034e707", "p1a28380352e08", "p1a28380358809", "p1a2838035b610", "p1a28380362411", "p1a28380368512", "p1a28380373713", "p1a2838037d714", "p1a28380383115", "p1a2838039aa16", "p1a2838039ba17", "p1a2838039cb18", "p1a2838039de19", "p1a283803ae820", "p1a283803b5f21", "p1a283803c0022", "p1a283803cbf23", "p1a283803cf124", "p1a283803dde25", "p1a283803e8326", "p1a283803f4827", "p1a283803fa728", "p1a283803fbf29", "p1a28380409030", "p1a28380410b31", "p1a28380413932", "p1a2838041d233", "p1a2838042b134", "p1a2838042e235", "p1a28380433336", "p1a28380440537", "p1a28380449b38", "p1a28380456139", "p1a2838045e240", "p1a2838045fe41", "p1a28380464b42", "p1a2838046bc43", "p1a28380473044", "p1a28380489e45", "p1a28380498146", "p1a2838049b047"];
       const pick = bgIds[Math.floor(Math.random() * bgIds.length)];
       return new Response(null, { status: 302, headers: { Location: '/img/' + pick, 'Cache-Control': 'no-store' } });
     }
