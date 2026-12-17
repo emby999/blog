@@ -61,7 +61,8 @@ article blockquote{border-left:3px solid var(--accent);margin:18px 0;padding:2px
 article table{border-collapse:collapse;width:100%;margin:16px 0;font-size:15px}
 article th,article td{border:1px solid var(--line);padding:8px 12px;text-align:left}
 a{color:var(--accent)}footer{color:var(--muted);font-size:13px;text-align:center;padding:28px 20px;border-top:1px solid var(--line)}
-.cat-item{display:flex;justify-content:space-between;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px 18px;margin:10px 0;box-shadow:var(--shadow);text-decoration:none;transition:border-color .15s ease}
+.cat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cat-item{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:var(--shadow);text-decoration:none;transition:border-color .15s ease;min-width:0}
 .cat-item:hover{border-color:var(--accent)}
 .cat-name{font-size:16.5px;font-weight:650;color:var(--text);line-height:1.45;overflow-wrap:anywhere}
 .cat-count{color:var(--muted);font-size:13px;white-space:nowrap;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:2px 10px}
@@ -459,9 +460,9 @@ export default {
         if (ia !== -1 || ib !== -1) return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
         return b[1] - a[1];
       });
-      const body = searchBox('') + (cats.length ? cats.map(([name, n]) => `
+      const body = searchBox('') + (cats.length ? '<div class="cat-grid">' + cats.map(([name, n]) => `
         <a class="cat-item" href="/category/${encodeURIComponent(name)}">
-          <span class="cat-name">${esc(name)}</span><span class="cat-count">${n} 篇 →</span></a>`).join('')
+          <span class="cat-name">${esc(name)}</span><span class="cat-count">${n} 篇 →</span></a>`).join('') + '</div>'
         : '<div class="empty">还没有文章，去 <a href="/admin">后台</a> 写第一篇吧</div>');
       return layout(SITE_NAME, body);
     }
