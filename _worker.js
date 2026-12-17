@@ -87,6 +87,8 @@ article p{margin:10px 0}
 .link-name{display:block;font-weight:700;color:var(--accent);overflow-wrap:anywhere}
 .link-url{display:block;color:var(--muted);font-size:13px;line-height:1.5;text-decoration:none;overflow-wrap:anywhere;word-break:break-all}
 .link-url:hover{color:var(--accent);text-decoration:underline}
+body::before{content:'';position:fixed;inset:0;background:url(/bg) center/cover no-repeat;opacity:.32;z-index:-1}
+@media(prefers-color-scheme:dark){body::before{opacity:.22}}
 .empty{text-align:center;color:var(--muted);padding:64px 0}
 input,textarea{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font-size:16px;font-family:inherit}
 input:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
@@ -212,6 +214,11 @@ export default {
       const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
       await env.KV.put('img:' + id, await file.arrayBuffer(), { metadata: { type: file.type } });
       return json({ url: '/img/' + id });
+    }
+    if (path === '/bg') {
+      const bgIds = ["mxreb3w1sa4gyz", "mxrebaxozcy79p", "mxrebi74c5d0fw", "mxrebndtk5j6gg", "mxrebuwrybwgbk", "mxrec01wnea1sg", "mxrec6w8yh9e06", "mxrecbd3f62bxu"];
+      const pick = bgIds[Math.floor(Math.random() * bgIds.length)];
+      return new Response(null, { status: 302, headers: { Location: '/img/' + pick, 'Cache-Control': 'no-store' } });
     }
     if (path.startsWith('/img/')) {
       const { value, metadata } = await env.KV.getWithMetadata('img:' + path.slice(5), { type: 'arrayBuffer' });
