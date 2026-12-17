@@ -72,6 +72,10 @@ a{color:var(--accent)}footer{color:var(--muted);font-size:13px;text-align:center
 .check{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);cursor:pointer}
 .prev-next{display:flex;justify-content:space-between;gap:16px;margin-top:44px;padding-top:20px;border-top:1px solid var(--line);font-size:15px}
 .copy-btn{position:absolute;top:8px;right:8px;padding:4px 12px;font-size:12px;background:rgba(255,255,255,.14);color:#e7e5e4;border-radius:8px}
+article strong{color:var(--accent);font-weight:700}
+article h2{border-left:4px solid var(--accent);padding-left:12px}
+article a{text-decoration:underline;text-underline-offset:3px;word-break:break-all}
+article li{margin:6px 0}
 .empty{text-align:center;color:var(--muted);padding:64px 0}
 input,textarea{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font-size:16px;font-family:inherit}
 input:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
