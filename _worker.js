@@ -24,30 +24,45 @@ async function getIndex(env) {
 async function saveIndex(env, index) { await env.KV.put('posts:index', JSON.stringify(index)); }
 
 const CSS = `
-:root{--bg:#faf9f7;--card:#fff;--text:#1f2328;--muted:#6b7280;--line:#e5e0d8;--accent:#b45309}
-@media(prefers-color-scheme:dark){:root{--bg:#141311;--card:#1e1c1a;--text:#ece7df;--muted:#9c968c;--line:#33302b;--accent:#f0b35e}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75}
-.wrap{max-width:760px;margin:0 auto;padding:24px 20px 64px}
-header.site{padding:40px 0 8px}header.site h1{margin:0;font-size:30px}header.site h1 a{color:var(--text);text-decoration:none}
-header.site p{color:var(--muted);margin:6px 0 0}
-.post-item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:16px 0}
-.post-item h2{margin:0 0 6px;font-size:20px}.post-item h2 a{color:var(--text);text-decoration:none}
+:root{--bg:#f7f5f0;--card:#ffffff;--text:#1c1917;--muted:#78716c;--line:#e7e2d9;--accent:#9a3412;--accent-soft:#fdf0e7;--shadow:0 1px 2px rgba(28,25,23,.05),0 8px 24px -12px rgba(28,25,23,.18)}
+@media(prefers-color-scheme:dark){:root{--bg:#121110;--card:#1c1a18;--text:#ede8e0;--muted:#a39e93;--line:#2e2a26;--accent:#fb923c;--accent-soft:#2a1e14;--shadow:none}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;line-height:1.8;-webkit-font-smoothing:antialiased;overflow-wrap:anywhere}
+.wrap{max-width:720px;margin:0 auto;padding:0 20px 72px}
+header.site{padding:56px 0 28px;border-bottom:1px solid var(--line);margin-bottom:28px}
+header.site h1{margin:0;font-size:34px;letter-spacing:.02em;font-weight:800}
+header.site h1 a{color:var(--text);text-decoration:none}
+header.site p{color:var(--muted);margin:8px 0 0;font-size:15px}
+.post-item{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px 26px;margin:18px 0;box-shadow:var(--shadow);transition:transform .15s ease,border-color .15s ease}
+.post-item:hover{transform:translateY(-2px);border-color:var(--accent)}
+.post-item h2{margin:0 0 8px;font-size:21px;line-height:1.45;font-weight:700}
+.post-item h2 a{color:var(--text);text-decoration:none}
 .post-item h2 a:hover{color:var(--accent)}
-.meta{color:var(--muted);font-size:13px}.excerpt{color:var(--muted);margin:8px 0 0}
-article h1{font-size:28px;line-height:1.4}article img{max-width:100%;border-radius:10px}
-article pre{background:#111827;color:#e5e7eb;padding:16px;border-radius:10px;overflow:auto}
-article code{font-family:ui-monospace,Menlo,monospace;font-size:.92em}
-article blockquote{border-left:3px solid var(--accent);margin:16px 0;padding:4px 16px;color:var(--muted)}
-a{color:var(--accent)}footer{color:var(--muted);font-size:13px;text-align:center;padding:24px}
-.empty{text-align:center;color:var(--muted);padding:60px 0}
-input,textarea,select{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);font-size:15px;font-family:inherit}
-textarea{min-height:420px;line-height:1.7;resize:vertical}
-button{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:11px 22px;font-size:15px;cursor:pointer}
+.meta{color:var(--muted);font-size:13px;letter-spacing:.03em}
+.excerpt{color:var(--muted);margin:10px 0 0;font-size:15px;line-height:1.75;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.read-more{display:inline-block;margin-top:14px;font-size:14px;font-weight:600;color:var(--accent);text-decoration:none}
+article{font-size:17px}
+article h1{font-size:30px;line-height:1.4;margin:8px 0 10px;font-weight:800}
+article h2{font-size:23px;margin:34px 0 12px}article h3{font-size:19px;margin:28px 0 10px}
+article p{margin:14px 0}article img{max-width:100%;border-radius:12px}
+article pre{background:#1c1917;color:#e7e5e4;padding:18px;border-radius:12px;overflow:auto;line-height:1.6}
+article code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em;background:var(--accent-soft);padding:2px 6px;border-radius:6px}
+article pre code{background:none;padding:0}
+article blockquote{border-left:3px solid var(--accent);margin:18px 0;padding:2px 18px;color:var(--muted);background:var(--accent-soft);border-radius:0 10px 10px 0}
+article table{border-collapse:collapse;width:100%;margin:16px 0;font-size:15px}
+article th,article td{border:1px solid var(--line);padding:8px 12px;text-align:left}
+a{color:var(--accent)}footer{color:var(--muted);font-size:13px;text-align:center;padding:28px 20px;border-top:1px solid var(--line)}
+.empty{text-align:center;color:var(--muted);padding:64px 0}
+input,textarea{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font-size:16px;font-family:inherit}
+input:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+textarea{min-height:440px;line-height:1.75;resize:vertical}
+button{background:var(--accent);color:#fff;border:0;border-radius:12px;padding:12px 24px;font-size:15px;font-weight:600;cursor:pointer}
 button.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
 button.danger{background:#dc2626}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.field{margin:14px 0}.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
-.admin-item{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:10px 0}
-`;
+.field{margin:16px 0}.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:7px;font-weight:600}
+.admin-item{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 20px;margin:12px 0}
+@media(max-width:560px){header.site{padding:40px 0 22px}header.site h1{font-size:28px}.post-item{padding:20px}article h1{font-size:25px}}
+`
 
 function layout(title, body) {
   return new Response(`<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
@@ -172,7 +187,7 @@ export default {
       const body = index.length ? index.map(p => `
         <div class="post-item"><h2><a href="/post/${p.id}">${esc(p.title)}</a></h2>
         <div class="meta">${fmtDate(p.created)}</div>
-        ${p.excerpt ? `<p class="excerpt">${esc(p.excerpt)}…</p>` : ''}</div>`).join('')
+        ${p.excerpt ? `<p class="excerpt">${esc(p.excerpt)}</p>` : ''}<a class="read-more" href="/post/${p.id}">阅读全文 →</a></div>`).join('')
         : '<div class="empty">还没有文章，去 <a href="/admin">后台</a> 写第一篇吧</div>';
       return layout(SITE_NAME, body);
     }
