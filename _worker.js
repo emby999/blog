@@ -87,7 +87,7 @@ article p{margin:10px 0}
 .link-name{display:block;font-weight:700;color:var(--accent);overflow-wrap:anywhere}
 .link-url{display:block;color:var(--muted);font-size:13px;line-height:1.5;text-decoration:none;overflow-wrap:anywhere;word-break:break-all}
 .link-url:hover{color:var(--accent);text-decoration:underline}
-${noBg ? 'body::before{display:none}.admin-item{background:#fffdf9}input,textarea{background:#fffdf9;color:#222;text-shadow:none}@media(prefers-color-scheme:dark){.admin-item,input,textarea{background:#211d1a;color:#eee}}' : ''}body::before{content:'';position:fixed;inset:0;background:url(/bg) center top/cover no-repeat;opacity:1;z-index:-1}
+body::before{content:'';position:fixed;inset:0;background:url(/bg) center top/cover no-repeat;opacity:1;z-index:-1}
 @media(prefers-color-scheme:dark){body::before{opacity:.6}}
 .cat-grid,.post-full,.post-card{backdrop-filter:none;-webkit-backdrop-filter:none}
 .search input{background:rgba(255,255,255,0);backdrop-filter:none;-webkit-backdrop-filter:none}
@@ -119,7 +119,7 @@ function layout(title, body, desc, noBg) {
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc || SITE_DESC)}"><meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✍️</text></svg>">
 <link rel="alternate" type="application/rss+xml" title="RSS" href="/rss.xml">
-<style>${CSS}</style></head><body><div class="wrap">
+<style>${CSS}${noBg ? 'body::before{display:none}.admin-item{background:#fffdf9}input,textarea{background:#fffdf9;color:#222;text-shadow:none}@media(prefers-color-scheme:dark){.admin-item,input,textarea{background:#211d1a;color:#eee}}' : ''}</style></head><body><div class="wrap">
 <header class="site"><h1><a href="/">${SITE_NAME}</a></h1><p>${SITE_DESC}</p></header>
 ${body}</div><footer>© ${new Date().getFullYear()} ${SITE_NAME}</footer></body></html>`,
     { headers: { 'Content-Type': 'text/html;charset=utf-8' } });
