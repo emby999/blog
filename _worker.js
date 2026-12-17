@@ -68,6 +68,10 @@ a{color:var(--accent)}footer{color:var(--muted);font-size:13px;text-align:center
 .drag-handle{cursor:grab;color:var(--muted);margin-right:4px;user-select:none}
 .admin-item.dragging{opacity:.45;border-color:var(--accent)}
 .admin-item[draggable=true]{cursor:grab}
+.toolbar{margin-bottom:8px}.toolbar button{padding:7px 14px;font-size:13px}
+.check{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);cursor:pointer}
+.prev-next{display:flex;justify-content:space-between;gap:16px;margin-top:44px;padding-top:20px;border-top:1px solid var(--line);font-size:15px}
+.copy-btn{position:absolute;top:8px;right:8px;padding:4px 12px;font-size:12px;background:rgba(255,255,255,.14);color:#e7e5e4;border-radius:8px}
 .empty{text-align:center;color:var(--muted);padding:64px 0}
 input,textarea{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font-size:16px;font-family:inherit}
 input:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
@@ -80,9 +84,13 @@ button.danger{background:#dc2626}.row{display:flex;gap:10px;align-items:center;f
 @media(max-width:560px){header.site{padding:40px 0 22px}header.site h1{font-size:28px}.post-item{padding:20px}article h1{font-size:25px}}
 `
 
-function layout(title, body) {
+function layout(title, body, desc) {
   return new Response(`<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
+<meta name="description" content="${esc(desc || SITE_DESC)}">
+<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc || SITE_DESC)}"><meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✍️</text></svg>">
+<link rel="alternate" type="application/rss+xml" title="RSS" href="/rss.xml">
 <style>${CSS}</style></head><body><div class="wrap">
 <header class="site"><h1><a href="/">${SITE_NAME}</a></h1><p>${SITE_DESC}</p></header>
 ${body}</div><footer>© ${new Date().getFullYear()} ${SITE_NAME}</footer></body></html>`,
@@ -139,9 +147,18 @@ function renderMarkdown(md) {
   return html;
 }
 
+
+async function prevNext(env, post) {
+  const index = (await getIndex(env)).filter(p => p.status !== 'draft' && (p.category || '未分类') === (post.category || '未分类'));
+  const i = index.findIndex(p => p.id === post.id);
+  if (i === -1) return '';
+  const prev = index[i - 1], next = index[i + 1];
+  if (!prev && !next) return '';
+  return `<div class="prev-next">${prev ? `<a href="/post/${prev.id}">← ${esc(prev.title)}</a>` : '<span></span>'}${next ? `<a href="/post/${next.id}">${esc(next.title)} →</a>` : '<span></span>'}</div>`;
+}
 function postCard(p) {
   return `<div class="post-item"><h2><a href="/post/${p.id}">${esc(p.title)}</a></h2>
-    <div class="meta">${fmtDate(p.created)}${p.category ? ' · ' + esc(p.category) : ''}</div>
+    <div class="meta">${p.pinned ? '📌 置顶 · ' : ''}${fmtDate(p.created)}${p.category ? ' · ' + esc(p.category) : ''}</div>
     ${p.excerpt ? `<p class="excerpt">${esc(p.excerpt)}</p>` : ''}
     <a class="read-more" href="/post/${p.id}">阅读全文 →</a></div>`;
 }
@@ -162,6 +179,51 @@ export default {
       return json({ ok: true }, 200, { 'Set-Cookie': `blog_auth=${await authToken(env)}; Path=/; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax` });
     }
 
+
+    if (path === '/api/upload' && request.method === 'POST') {
+      if (!await isAuthed(request, env)) return json({ error: '未登录' }, 401);
+      const form = await request.formData().catch(() => null);
+      const file = form && form.get('file');
+      if (!file || typeof file.arrayBuffer !== 'function') return json({ error: '没有文件' }, 400);
+      if (file.size > 5 * 1024 * 1024) return json({ error: '图片不能超过 5MB' }, 400);
+      if (!String(file.type || '').startsWith('image/')) return json({ error: '只能上传图片' }, 400);
+      const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      await env.KV.put('img:' + id, await file.arrayBuffer(), { metadata: { type: file.type } });
+      return json({ url: '/img/' + id });
+    }
+    if (path.startsWith('/img/')) {
+      const { value, metadata } = await env.KV.getWithMetadata('img:' + path.slice(5), { type: 'arrayBuffer' });
+      if (!value) return new Response('Not found', { status: 404 });
+      return new Response(value, { headers: { 'Content-Type': (metadata && metadata.type) || 'image/png', 'Cache-Control': 'public, max-age=31536000, immutable' } });
+    }
+    if (path === '/api/export' && request.method === 'GET') {
+      if (!await isAuthed(request, env)) return json({ error: '未登录' }, 401);
+      const index = await getIndex(env);
+      const posts = [];
+      for (const item of index) {
+        const raw = await env.KV.get('post:' + item.id);
+        if (raw) posts.push(JSON.parse(raw));
+      }
+      return new Response(JSON.stringify({ exported_at: new Date().toISOString(), posts }, null, 2), {
+        headers: { 'Content-Type': 'application/json;charset=utf-8',
+                   'Content-Disposition': 'attachment; filename="blog-backup.json"' } });
+    }
+    if (path === '/rss.xml') {
+      const index = (await getIndex(env)).filter(p => p.status !== 'draft');
+      const items = index.map(p => `<item><title>${esc(p.title)}</title><link>${url.origin}/post/${p.id}</link><guid>${url.origin}/post/${p.id}</guid><pubDate>${new Date(p.created).toUTCString()}</pubDate><description>${esc(p.excerpt || '')}</description><category>${esc(p.category || '')}</category></item>`).join('');
+      return new Response(`<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>${esc(SITE_NAME)}</title><link>${url.origin}/</link><description>${esc(SITE_DESC)}</description>${items}</channel></rss>`,
+        { headers: { 'Content-Type': 'application/rss+xml;charset=utf-8' } });
+    }
+    if (path === '/sitemap.xml') {
+      const index = (await getIndex(env)).filter(p => p.status !== 'draft');
+      const urls = [`${url.origin}/`, ...index.map(p => `${url.origin}/post/${p.id}`)];
+      return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map(u => `<url><loc>${u}</loc></url>`).join('')}</urlset>`,
+        { headers: { 'Content-Type': 'application/xml;charset=utf-8' } });
+    }
+    if (path === '/robots.txt') {
+      return new Response(`User-agent: *\nAllow: /\nSitemap: ${url.origin}/sitemap.xml\n`,
+        { headers: { 'Content-Type': 'text/plain;charset=utf-8' } });
+    }
     if (path === '/api/order' && request.method === 'POST') {
       if (!await isAuthed(request, env)) return json({ error: '未登录' }, 401);
       const { ids } = await request.json().catch(() => ({}));
@@ -188,19 +250,21 @@ export default {
         const body = await request.json().catch(() => ({}));
         const title = (body.title || '').trim(), content = body.content || '';
         const category = (body.category || '').trim() || '未分类';
+        const status = body.status === 'draft' ? 'draft' : 'published';
+        const pinned = !!body.pinned;
         if (!title) return json({ error: '标题不能为空' }, 400);
         const now = Date.now();
         if (body.id) {
           const item = index.find(p => p.id === body.id);
           if (!item) return json({ error: '文章不存在' }, 404);
-          item.title = title; item.category = category; item.updated = now;
+          item.title = title; item.category = category; item.status = status; item.pinned = pinned; item.updated = now;
           item.excerpt = makeExcerpt(content);
           await env.KV.put('post:' + body.id, JSON.stringify({ ...item, content }));
           await saveIndex(env, index);
           return json(item);
         }
         const id = now.toString(36) + Math.random().toString(36).slice(2, 6);
-        const item = { id, title, category, created: now, updated: now, excerpt: makeExcerpt(content) };
+        const item = { id, title, category, status, pinned, created: now, updated: now, excerpt: makeExcerpt(content) };
         index.unshift(item);
         await env.KV.put('post:' + id, JSON.stringify({ ...item, content }));
         await saveIndex(env, index);
@@ -236,8 +300,11 @@ export default {
         <input type="hidden" id="postId">
         <div class="field"><label>标题</label><input id="title" placeholder="文章标题"></div>
         <div class="field"><label>分类</label><input id="category" list="catList" placeholder="比如：Quantumult X / CF相关"><datalist id="catList"></datalist></div>
-        <div class="field"><label>正文（支持 Markdown）</label><textarea id="content" placeholder="开始写吧…"></textarea></div>
-        <div class="row"><button onclick="publish()">发布</button><span id="msg" class="meta"></span></div>
+        <div class="field"><label>正文（支持 Markdown，可粘贴图片）</label>
+        <div class="row toolbar"><button type="button" class="ghost" onclick="wrapText('**','**','加粗')">加粗</button><button type="button" class="ghost" onclick="linePrefix('## ')">标题</button><button type="button" class="ghost" onclick="wrapText('[','](https://)','链接文字')">链接</button><button type="button" class="ghost" onclick="wrapText(String.fromCharCode(96),String.fromCharCode(96),'code')">代码</button><button type="button" class="ghost" onclick="wrapText(String.fromCharCode(96,96,96)+'\n','\n'+String.fromCharCode(96,96,96),'代码块')">代码块</button><button type="button" class="ghost" onclick="document.getElementById('imgFile').click()">插入图片</button><input type="file" id="imgFile" accept="image/*" style="display:none" onchange="uploadImg(this.files[0])"></div>
+        <textarea id="content" placeholder="开始写吧…"></textarea></div>
+        <div class="row"><label class="check"><input type="checkbox" id="pinned" style="width:auto"> 置顶</label></div>
+        <div class="row"><button onclick="publish('published')">发布</button><button class="ghost" onclick="publish('draft')">存草稿</button><a href="/api/export"><button type="button" class="ghost">备份导出</button></a><span id="msg" class="meta"></span></div>
         <h3 style="margin-top:40px">分类排序</h3><p class="meta">拖动分类调整首页顺序（手机可用 ↑↓）</p><div id="catOrder"></div>
         <h3 style="margin-top:32px">已发布</h3><p class="meta">拖动文章调整顺序（手机可用 ↑↓）</p><div id="list"></div>
         <script>
@@ -276,20 +343,39 @@ export default {
             el.addEventListener('dragover',e=>{e.preventDefault();if(!dragEl||dragEl===el)return;
               const rect=el.getBoundingClientRect();const after=(e.clientY-rect.top)>rect.height/2;
               box.insertBefore(dragEl,after?el.nextSibling:el);});});}
-        async function publish(){const body={id:document.getElementById('postId').value||undefined,
+        async function publish(status){const body={id:document.getElementById('postId').value||undefined,status:status,pinned:document.getElementById('pinned').checked,
           title:document.getElementById('title').value,category:document.getElementById('category').value,content:document.getElementById('content').value};
           const r=await fetch('/api/posts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-          const d=await r.json();document.getElementById('msg').textContent=r.ok?'已发布 ✓':(d.error||'失败');
+          const d=await r.json();document.getElementById('msg').textContent=r.ok?(status==='draft'?'草稿已保存 ✓':'已发布 ✓'):(d.error||'失败');
           if(r.ok){resetForm();load();}}
         async function edit(id){const p=await(await fetch('/api/posts/'+id)).json();
-          document.getElementById('postId').value=p.id;document.getElementById('title').value=p.title;document.getElementById('category').value=p.category||'';
+          document.getElementById('postId').value=p.id;document.getElementById('title').value=p.title;document.getElementById('category').value=p.category||'';document.getElementById('pinned').checked=!!p.pinned;
           document.getElementById('content').value=p.content;document.getElementById('formTitle').textContent='编辑文章';
           window.scrollTo({top:0,behavior:'smooth'});}
         async function del(id){if(!confirm('确定删除这篇文章？'))return;
           await fetch('/api/posts/'+id,{method:'DELETE'});load();}
-        function resetForm(){document.getElementById('postId').value='';document.getElementById('title').value='';document.getElementById('category').value='';
+        function resetForm(){document.getElementById('postId').value='';document.getElementById('title').value='';document.getElementById('category').value='';document.getElementById('pinned').checked=false;
           document.getElementById('content').value='';document.getElementById('formTitle').textContent='写新文章';}
-        load();</script>`);
+
+        function insertAtCursor(text){const ta=document.getElementById('content');const s=ta.selectionStart;
+          ta.value=ta.value.slice(0,s)+text+ta.value.slice(ta.selectionEnd);ta.focus();
+          ta.selectionStart=ta.selectionEnd=s+text.length;}
+        function wrapText(before,after,placeholder){const ta=document.getElementById('content');
+          const sel=ta.value.slice(ta.selectionStart,ta.selectionEnd)||placeholder;
+          insertAtCursor(before+sel+after);}
+        function linePrefix(prefix){const ta=document.getElementById('content');
+          const s=ta.selectionStart;const lineStart=ta.value.lastIndexOf('\n',s-1)+1;
+          ta.value=ta.value.slice(0,lineStart)+prefix+ta.value.slice(lineStart);ta.focus();}
+        async function uploadImg(file){if(!file)return;
+          document.getElementById('msg').textContent='图片上传中…';
+          const form=new FormData();form.append('file',file);
+          const r=await fetch('/api/upload',{method:'POST',body:form});const d=await r.json();
+          if(r.ok){insertAtCursor('\n![]('+d.url+')\n');document.getElementById('msg').textContent='图片已插入 ✓';}
+          else document.getElementById('msg').textContent=d.error||'上传失败';}
+        document.getElementById('content').addEventListener('paste',e=>{
+          const item=[...(e.clipboardData||{}).items||[]].find(i=>i.type.startsWith('image/'));
+          if(item){e.preventDefault();uploadImg(item.getAsFile());}});
+                load();</script>`);
     }
 
     // ---- 文章页 ----
@@ -297,19 +383,24 @@ export default {
     if (pm) {
       const raw = await env.KV.get('post:' + pm[1]);
       if (!raw) return layout('未找到', '<div class="empty">文章不存在，<a href="/">回首页</a></div>');
+      const _peek = JSON.parse(raw);
+      if (_peek.status === 'draft' && !await isAuthed(request, env)) return layout('未找到', '<div class="empty">文章不存在，<a href="/">回首页</a></div>');
       const post = JSON.parse(raw);
       return layout(post.title + ' · ' + SITE_NAME, `
         <article><h1>${esc(post.title)}</h1>
         <p class="meta">${fmtDate(post.created)}${post.category ? ' · <a href="/category/' + encodeURIComponent(post.category) + '">' + esc(post.category) + '</a>' : ''}</p>
         ${renderMarkdown(post.content)}</article>
-        <p style="margin-top:40px"><a href="/">← 回首页</a></p>`);
+        ${await prevNext(env, post)}
+        <p style="margin-top:40px"><a href="/">← 回首页</a></p>
+        <script>document.querySelectorAll('article pre').forEach(pre=>{const b=document.createElement('button');b.textContent='复制';b.className='copy-btn';b.onclick=()=>{navigator.clipboard.writeText(pre.innerText);b.textContent='已复制';setTimeout(()=>b.textContent='复制',1500);};pre.style.position='relative';pre.appendChild(b);});</script>`,
+        post.excerpt || SITE_DESC);
     }
 
     // ---- 搜索 ----
     if (path === '/search') {
       const q = (url.searchParams.get('q') || '').trim().toLowerCase();
       const index = await getIndex(env);
-      const hits = q ? index.filter(p => (p.title + ' ' + (p.category || '') + ' ' + (p.excerpt || '')).toLowerCase().includes(q)) : [];
+      const hits = q ? index.filter(p => p.status !== 'draft').filter(p => (p.title + ' ' + (p.category || '') + ' ' + (p.excerpt || '')).toLowerCase().includes(q)) : [];
       const body = searchBox(q) + (hits.length ? hits.map(postCard).join('')
         : `<div class="empty">没找到「${esc(q)}」相关的内容</div>`);
       return layout('搜索 · ' + SITE_NAME, body);
@@ -320,7 +411,8 @@ export default {
     if (cm) {
       const name = decodeURIComponent(cm[1]);
       const index = await getIndex(env);
-      const posts = index.filter(p => (p.category || '未分类') === name);
+      const posts = index.filter(p => p.status !== 'draft' && (p.category || '未分类') === name)
+        .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
       const body = `<p class="meta"><a href="/">← 全部分类</a></p><h2 style="font-size:26px;margin:6px 0 4px">${esc(name)}</h2>`
         + `<p class="meta">共 ${posts.length} 篇</p>`
         + (posts.length ? posts.map(postCard).join('') : '<div class="empty">这个分类下还没有文章</div>');
@@ -331,7 +423,7 @@ export default {
     if (path === '/') {
       const index = await getIndex(env);
       const counts = {};
-      for (const p of index) counts[p.category || '未分类'] = (counts[p.category || '未分类'] || 0) + 1;
+      for (const p of index.filter(p => p.status !== 'draft')) counts[p.category || '未分类'] = (counts[p.category || '未分类'] || 0) + 1;
       const orderRaw = await env.KV.get('categories:order');
       const order = orderRaw ? JSON.parse(orderRaw) : [];
       const cats = Object.entries(counts).sort((a, b) => {
