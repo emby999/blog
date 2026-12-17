@@ -17,6 +17,15 @@ function json(data, status = 200, headers = {}) {
 }
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
+
+function makeExcerpt(content) {
+  return content
+    .replace(/https?:\/\/\S+/g, '')
+    .replace(/[#>*`\-\[\]()!|]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim().slice(0, 110);
+}
+
 async function getIndex(env) {
   const raw = await env.KV.get('posts:index');
   return raw ? JSON.parse(raw) : [];
@@ -100,13 +109,13 @@ export default {
           const item = index.find(p => p.id === body.id);
           if (!item) return json({ error: '文章不存在' }, 404);
           item.title = title; item.updated = now;
-          item.excerpt = content.replace(/[#>*`\-\[\]()!]/g, '').trim().slice(0, 120);
+          item.excerpt = makeExcerpt(content);
           await env.KV.put('post:' + body.id, JSON.stringify({ ...item, content }));
           await saveIndex(env, index);
           return json(item);
         }
         const id = now.toString(36) + Math.random().toString(36).slice(2, 6);
-        const item = { id, title, created: now, updated: now, excerpt: content.replace(/[#>*`\-\[\]()!]/g, '').trim().slice(0, 120) };
+        const item = { id, title, created: now, updated: now, excerpt: makeExcerpt(content) };
         index.unshift(item);
         await env.KV.put('post:' + id, JSON.stringify({ ...item, content }));
         await saveIndex(env, index);
