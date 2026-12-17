@@ -90,6 +90,52 @@ function fmtDate(ts) {
 }
 
 
+
+// 服务端 Markdown 渲染（不依赖外部 CDN）
+function mdInline(s) {
+  return esc(s)
+    .replace(/!\[([^\]]*)\]\((https?:[^)\s]+)\)/g, '<img alt="$1" src="$2">')
+    .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>')
+    .replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, '$1<a href="$2" target="_blank" rel="noopener">$2</a>');
+}
+function renderMarkdown(md) {
+  const lines = String(md || '').replace(/\r\n/g, '\n').split('\n');
+  let html = '', inCode = false, codeBuf = [], listType = null, para = [];
+  const flushPara = () => { if (para.length) { html += '<p>' + para.map(mdInline).join('<br>') + '</p>'; para = []; } };
+  const flushList = () => { if (listType) { html += listType === 'ul' ? '</ul>' : '</ol>'; listType = null; } };
+  for (const line of lines) {
+    if (/^```/.test(line)) {
+      if (inCode) { html += '<pre><code>' + esc(codeBuf.join('\n')) + '</code></pre>'; codeBuf = []; inCode = false; }
+      else { flushPara(); flushList(); inCode = true; }
+      continue;
+    }
+    if (inCode) { codeBuf.push(line); continue; }
+    const h = line.match(/^(#{1,4})\s+(.*)/);
+    if (h) { flushPara(); flushList(); const n = h[1].length; html += `<h${n}>${mdInline(h[2])}</h${n}>`; continue; }
+    if (/^\s*(-{3,}|\*{3,})\s*$/.test(line)) { flushPara(); flushList(); html += '<hr>'; continue; }
+    const bq = line.match(/^>\s?(.*)/);
+    if (bq) { flushPara(); flushList(); html += `<blockquote>${mdInline(bq[1])}</blockquote>`; continue; }
+    const ul = line.match(/^\s*[-*+]\s+(.*)/);
+    const ol = line.match(/^\s*\d+[.、)]\s+(.*)/);
+    if (ul || ol) {
+      flushPara();
+      const type = ul ? 'ul' : 'ol';
+      if (listType !== type) { flushList(); html += type === 'ul' ? '<ul>' : '<ol>'; listType = type; }
+      html += `<li>${mdInline((ul || ol)[1])}</li>`;
+      continue;
+    }
+    if (!line.trim()) { flushPara(); flushList(); continue; }
+    flushList();
+    para.push(line.trim());
+  }
+  if (inCode) html += '<pre><code>' + esc(codeBuf.join('\n')) + '</code></pre>';
+  flushPara(); flushList();
+  return html;
+}
+
 function postCard(p) {
   return `<div class="post-item"><h2><a href="/post/${p.id}">${esc(p.title)}</a></h2>
     <div class="meta">${fmtDate(p.created)}${p.category ? ' · ' + esc(p.category) : ''}</div>
@@ -200,12 +246,10 @@ export default {
       if (!raw) return layout('未找到', '<div class="empty">文章不存在，<a href="/">回首页</a></div>');
       const post = JSON.parse(raw);
       return layout(post.title + ' · ' + SITE_NAME, `
-        <article><h1>${esc(post.title)}</h1><p class="meta">${fmtDate(post.created)}</p>
-        <div id="body"></div></article>
-        <p style="margin-top:40px"><a href="/">← 回首页</a></p>
-        <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-        <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
-        <script>document.getElementById('body').innerHTML=DOMPurify.sanitize(marked.parse(${JSON.stringify(post.content)}));</script>`);
+        <article><h1>${esc(post.title)}</h1>
+        <p class="meta">${fmtDate(post.created)}${post.category ? ' · <a href="/category/' + encodeURIComponent(post.category) + '">' + esc(post.category) + '</a>' : ''}</p>
+        ${renderMarkdown(post.content)}</article>
+        <p style="margin-top:40px"><a href="/">← 回首页</a></p>`);
     }
 
     // ---- 搜索 ----
