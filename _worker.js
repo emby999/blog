@@ -26,6 +26,15 @@ function makeExcerpt(content) {
     .trim().slice(0, 110);
 }
 
+async function bumpView(env, key) {
+  const cur = parseInt(await env.KV.get(key) || '0', 10) || 0;
+  const next = cur + 1;
+  await env.KV.put(key, String(next));
+  return next;
+}
+async function getViews(env, key) {
+  return parseInt(await env.KV.get(key) || '0', 10) || 0;
+}
 async function getIndex(env) {
   const raw = await env.KV.get('posts:index');
   return raw ? JSON.parse(raw) : [];
@@ -421,6 +430,7 @@ export default {
     // ---- 文章页 ----
     const pm = path.match(/^\/post\/([\w-]+)$/);
     if (pm) {
+      const postViews = await bumpView(env, 'views:post:' + pm[1]);
       const raw = await env.KV.get('post:' + pm[1]);
       if (!raw) return layout('未找到', '<div class="empty">文章不存在，<a href="/">回首页</a></div>');
       const _peek = JSON.parse(raw);
@@ -428,7 +438,7 @@ export default {
       const post = JSON.parse(raw);
       return layout(post.title + ' · ' + SITE_NAME, `
         <article><h1>${esc(post.title)}</h1>
-        <p class="meta">${fmtDate(post.created)}${post.category ? ' · <a href="/category/' + encodeURIComponent(post.category) + '">' + esc(post.category) + '</a>' : ''}</p>
+        <p class="meta">${fmtDate(post.created)} · 👁 ${postViews} 次查看${post.category ? ' · <a href="/category/' + encodeURIComponent(post.category) + '">' + esc(post.category) + '</a>' : ''}</p>
         ${renderMarkdown(post.content)}</article>
         ${await prevNext(env, post)}
         <p style="margin-top:40px"><a href="/">← 回首页</a></p>
@@ -450,6 +460,7 @@ export default {
     const cm = path.match(/^\/category\/(.+)$/);
     if (cm) {
       const name = decodeURIComponent(cm[1]);
+      const catViews = await bumpView(env, 'views:cat:' + name);
       const index = await getIndex(env);
       const posts = index.filter(p => p.status !== 'draft' && (p.category || '未分类') === name)
         .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
@@ -459,7 +470,7 @@ export default {
         if (rawPost) fullPosts.push(JSON.parse(rawPost));
       }
       const body = `<p class="meta"><a href="/">← 全部分类</a></p><h2 style="font-size:26px;margin:6px 0 4px">${esc(name)}</h2>`
-        + `<p class="meta">共 ${posts.length} 篇</p>`
+        + `<p class="meta">共 ${posts.length} 篇 · 👁 ${catViews} 次查看</p>`
         + (fullPosts.length ? fullPosts.map(post => `
           <article class="post-full"><h2 class="post-full-title">${post.pinned ? '📌 ' : ''}${esc(post.title)}</h2>
           <p class="meta">${fmtDate(post.created)}</p>
@@ -476,6 +487,8 @@ export default {
       const orderRaw = await env.KV.get('categories:order');
       const order = orderRaw ? JSON.parse(orderRaw) : [];
       const pinnedCats = new Set(index.filter(p => p.status !== 'draft' && p.pinned).map(p => p.category || '未分类'));
+      const catViewMap = {};
+      for (const name of Object.keys(counts)) catViewMap[name] = await getViews(env, 'views:cat:' + name);
       const cats = Object.entries(counts).sort((a, b) => {
         const pa = pinnedCats.has(a[0]) ? 1 : 0, pb = pinnedCats.has(b[0]) ? 1 : 0;
         if (pa !== pb) return pb - pa;
@@ -485,7 +498,7 @@ export default {
       });
       const body = searchBox('') + (cats.length ? '<div class="cat-grid">' + cats.map(([name, n]) => `
         <a class="cat-item" href="/category/${encodeURIComponent(name)}">
-          <span class="cat-name">${pinnedCats.has(name) ? '📌 ' : ''}${esc(name)}</span><span class="cat-count">${n} 篇 →</span></a>`).join('') + '</div>'
+          <span class="cat-name">${pinnedCats.has(name) ? '📌 ' : ''}${esc(name)}</span><span class="cat-count">${n} 篇 · 👁 ${catViewMap[name] || 0} →</span></a>`).join('') + '</div>'
         : '<div class="empty">还没有文章，去 <a href="/admin">后台</a> 写第一篇吧</div>');
       return layout(SITE_NAME, body);
     }
