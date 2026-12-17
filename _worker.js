@@ -76,6 +76,8 @@ article strong{color:var(--accent);font-weight:700}
 article h2{border-left:4px solid var(--accent);padding-left:12px}
 article a{text-decoration:underline;text-underline-offset:3px;word-break:break-all}
 article li{margin:6px 0}
+.post-full{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px 28px;margin:20px 0;box-shadow:var(--shadow)}
+.post-full-title{font-size:23px;line-height:1.45;margin:0 0 6px;font-weight:800}
 .empty{text-align:center;color:var(--muted);padding:64px 0}
 input,textarea{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font-size:16px;font-family:inherit}
 input:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
@@ -417,9 +419,18 @@ export default {
       const index = await getIndex(env);
       const posts = index.filter(p => p.status !== 'draft' && (p.category || '未分类') === name)
         .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+      let fullPosts = [];
+      for (const item of posts) {
+        const rawPost = await env.KV.get('post:' + item.id);
+        if (rawPost) fullPosts.push(JSON.parse(rawPost));
+      }
       const body = `<p class="meta"><a href="/">← 全部分类</a></p><h2 style="font-size:26px;margin:6px 0 4px">${esc(name)}</h2>`
         + `<p class="meta">共 ${posts.length} 篇</p>`
-        + (posts.length ? posts.map(postCard).join('') : '<div class="empty">这个分类下还没有文章</div>');
+        + (fullPosts.length ? fullPosts.map(post => `
+          <article class="post-full"><h2 class="post-full-title">${post.pinned ? '📌 ' : ''}${esc(post.title)}</h2>
+          <p class="meta">${fmtDate(post.created)}</p>
+          ${renderMarkdown(post.content)}</article>`).join('')
+          : '<div class="empty">这个分类下还没有文章</div>');
       return layout(name + ' · ' + SITE_NAME, body);
     }
 
