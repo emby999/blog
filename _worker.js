@@ -33,8 +33,8 @@ async function getIndex(env) {
 async function saveIndex(env, index) { await env.KV.put('posts:index', JSON.stringify(index)); }
 
 const CSS = `
-:root{--bg:#f7f5f0;--card:rgba(255,253,249,.12);--text:#1c1917;--muted:#78716c;--line:#e7e2d9;--accent:#9a3412;--accent-soft:#fdf0e7;--shadow:0 1px 2px rgba(28,25,23,.05),0 8px 24px -12px rgba(28,25,23,.18)}
-@media(prefers-color-scheme:dark){:root{--bg:#121110;--card:rgba(28,26,24,.12);--text:#ede8e0;--muted:#a39e93;--line:#2e2a26;--accent:#fb923c;--accent-soft:#2a1e14;--shadow:none}}
+:root{--bg:#f7f5f0;--card:rgba(255,255,255,.18);--text:#1c1917;--muted:#78716c;--line:#e7e2d9;--accent:#9a3412;--accent-soft:#fdf0e7;--shadow:0 1px 2px rgba(28,25,23,.05),0 8px 24px -12px rgba(28,25,23,.18)}
+@media(prefers-color-scheme:dark){:root{--bg:#121110;--card:rgba(20,18,16,.22);--text:#ede8e0;--muted:#a39e93;--line:#2e2a26;--accent:#fb923c;--accent-soft:#2a1e14;--shadow:none}}
 *{box-sizing:border-box}
 html,body{max-width:100%;overflow-x:hidden}body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;line-height:1.8;-webkit-font-smoothing:antialiased;overflow-wrap:anywhere}
 .wrap{max-width:720px;margin:0 auto;padding:0 20px 72px}
@@ -89,11 +89,13 @@ article p{margin:10px 0}
 .link-url:hover{color:var(--accent);text-decoration:underline}
 body::before{content:'';position:fixed;inset:0;background:url(/bg) center top/cover no-repeat;opacity:1;z-index:-1}
 @media(prefers-color-scheme:dark){body::before{opacity:.6}}
-.cat-grid,.post-full,.post-card{backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
-.search input{background:rgba(255,253,249,.12);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
-@media(prefers-color-scheme:dark){.search input{background:rgba(28,26,24,.12)}}
+.cat-grid,.post-full,.post-card{backdrop-filter:blur(16px) saturate(160%);-webkit-backdrop-filter:blur(16px) saturate(160%)}
+.search input{background:rgba(255,255,255,.18);backdrop-filter:blur(16px) saturate(160%);-webkit-backdrop-filter:blur(16px) saturate(160%)}
+@media(prefers-color-scheme:dark){.search input{background:rgba(20,18,16,.22)}}
 header.site h1,header.site p{text-shadow:0 1px 8px rgba(255,255,255,.65)}
 @media(prefers-color-scheme:dark){header.site h1,header.site p{text-shadow:0 1px 8px rgba(0,0,0,.7)}}
+.cat-grid,.search input,.post-full,.post-card{border:1px solid rgba(255,255,255,.45);box-shadow:0 8px 32px rgba(0,0,0,.18)}
+@media(prefers-color-scheme:dark){.cat-grid,.search input,.post-full,.post-card{border-color:rgba(255,255,255,.18)}}
 .empty{text-align:center;color:var(--muted);padding:64px 0}
 input,textarea{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font-size:16px;font-family:inherit}
 input:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
@@ -221,7 +223,7 @@ export default {
       return json({ url: '/img/' + id });
     }
     if (path === '/bg') {
-      const bgIds = ["hd1a28385ae3f00", "hd1a28385ae4001", "hd1a28385ae4102", "hd1a28385ae4103", "hd1a28385ae4304", "hd1a28385b25705", "hd1a28385b30106", "hd1a28385b35b07", "hd1a28385b62408", "hd1a28385b68609", "hd1a28385b6af10", "hd1a28385b79c11", "hd1a28385b7fb12", "hd1a28385baf413", "hd1a28385bb7514", "hd1a28385bba015", "hd1a28385bd0b16", "hd1a28385bd9717", "hd1a28385bf2918", "hd1a28385c09a19", "hd1a28385c10d20", "hd1a28385c26321", "hd1a28385c3d522", "hd1a28385c46523", "hd1a28385c59f24", "hd1a28385c64325", "hd1a28385c87626", "hd1a28385c89927", "hd1a28385ca8b28", "hd1a28385caee29", "hd1a28385cb0630", "hd1a28385ccdb31", "hd1a28385ced232", "hd1a28385d19033", "hd1a28385d43534", "hd1a28385d45735", "hd1a28385d55c36", "hd1a28385d66737", "hd1a28385d6cd38", "hd1a28385da1c39"];
+      const bgIds = ["hd1a28385ae3f00", "hd1a28385ae4001", "hd1a28385ae4102", "hd1a28385ae4103", "hd1a28385ae4304", "hd1a28385b25705", "hd1a28385b30106", "hd1a28385b35b07", "hd1a28385b62408", "hd1a28385b68609", "hd1a28385b6af10", "hd1a28385b79c11", "hd1a28385b7fb12", "hd1a28385baf413", "hd1a28385bb7514", "hd1a28385bba015", "hd1a28385bd0b16", "hd1a28385bd9717", "hd1a28385bf2918", "hd1a28385c09a19", "hd1a28385c10d20", "hd1a28385c26321", "hd1a28385c3d522", "hd1a28385c46523", "hd1a28385c59f24", "hd1a28385c64325", "hd1a28385c87626", "hd1a28385c89927", "hd1a28385ca8b28", "hd1a28385caee29", "hd1a28385cb0630", "hd1a28385ccdb31", "hd1a28385ced232", "hd1a28385d19033", "hd1a28385d43534", "hd1a28385d45735", "hd1a28385d55c36", "hd1a28385d66737", "hd1a28385d6cd38", "hd1a28385da1c39", "an1a28388fe3500", "an1a28388fe3501", "an1a28388fe3502", "an1a28388fe3703", "an1a28388fe3904", "an1a28389025b05", "an1a28389033c06", "an1a28389048807", "an1a2838904cb08", "an1a2838904d209", "an1a28389051410", "an1a28389073d11", "an1a283890bd712", "an1a283890c4413", "an1a283890c4b14", "an1a283890ca615", "an1a283890d4916", "an1a28389110517", "an1a2838912e318", "an1a28389133219", "an1a2838913b220", "an1a28389155b21", "an1a2838916d622", "an1a28389184a23", "an1a2838918a024", "an1a28389192625", "an1a283891b3d26", "an1a283891ca527", "an1a283891cdb28", "an1a283891d2029", "an1a283891dfc30", "an1a2838921be31", "an1a2838921e832", "an1a28389229d33", "an1a28389233734", "an1a28389242135", "an1a2838926d636", "an1a28389284337", "an1a28389290a38", "an1a2838929c939"];
       const pick = bgIds[Math.floor(Math.random() * bgIds.length)];
       return new Response(null, { status: 302, headers: { Location: '/img/' + pick, 'Cache-Control': 'no-store' } });
     }
