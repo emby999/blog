@@ -475,14 +475,17 @@ export default {
       for (const p of index.filter(p => p.status !== 'draft')) counts[p.category || '未分类'] = (counts[p.category || '未分类'] || 0) + 1;
       const orderRaw = await env.KV.get('categories:order');
       const order = orderRaw ? JSON.parse(orderRaw) : [];
+      const pinnedCats = new Set(index.filter(p => p.status !== 'draft' && p.pinned).map(p => p.category || '未分类'));
       const cats = Object.entries(counts).sort((a, b) => {
+        const pa = pinnedCats.has(a[0]) ? 1 : 0, pb = pinnedCats.has(b[0]) ? 1 : 0;
+        if (pa !== pb) return pb - pa;
         const ia = order.indexOf(a[0]), ib = order.indexOf(b[0]);
         if (ia !== -1 || ib !== -1) return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
         return b[1] - a[1];
       });
       const body = searchBox('') + (cats.length ? '<div class="cat-grid">' + cats.map(([name, n]) => `
         <a class="cat-item" href="/category/${encodeURIComponent(name)}">
-          <span class="cat-name">${esc(name)}</span><span class="cat-count">${n} 篇 →</span></a>`).join('') + '</div>'
+          <span class="cat-name">${pinnedCats.has(name) ? '📌 ' : ''}${esc(name)}</span><span class="cat-count">${n} 篇 →</span></a>`).join('') + '</div>'
         : '<div class="empty">还没有文章，去 <a href="/admin">后台</a> 写第一篇吧</div>');
       return layout(SITE_NAME, body);
     }
