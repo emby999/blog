@@ -65,6 +65,9 @@ a{color:var(--accent)}footer{color:var(--muted);font-size:13px;text-align:center
 .cat-item:hover{transform:translateY(-2px);border-color:var(--accent)}
 .cat-name{font-size:20px;font-weight:700;color:var(--text)}
 .cat-count{color:var(--muted);font-size:14px;white-space:nowrap}
+.drag-handle{cursor:grab;color:var(--muted);margin-right:4px;user-select:none}
+.admin-item.dragging{opacity:.45;border-color:var(--accent)}
+.admin-item[draggable=true]{cursor:grab}
 .empty{text-align:center;color:var(--muted);padding:64px 0}
 input,textarea{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font-size:16px;font-family:inherit}
 input:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
@@ -158,6 +161,25 @@ export default {
       if (!env.ADMIN_PASSWORD || password !== env.ADMIN_PASSWORD) return json({ error: '密码错误' }, 401);
       return json({ ok: true }, 200, { 'Set-Cookie': `blog_auth=${await authToken(env)}; Path=/; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax` });
     }
+
+    if (path === '/api/order' && request.method === 'POST') {
+      if (!await isAuthed(request, env)) return json({ error: '未登录' }, 401);
+      const { ids } = await request.json().catch(() => ({}));
+      if (!Array.isArray(ids)) return json({ error: '参数错误' }, 400);
+      const index = await getIndex(env);
+      const byId = Object.fromEntries(index.map(p => [p.id, p]));
+      const sorted = ids.map(id => byId[id]).filter(Boolean);
+      for (const p of index) if (!ids.includes(p.id)) sorted.push(p);
+      await saveIndex(env, sorted);
+      return json({ ok: true });
+    }
+    if (path === '/api/category-order' && request.method === 'POST') {
+      if (!await isAuthed(request, env)) return json({ error: '未登录' }, 401);
+      const { names } = await request.json().catch(() => ({}));
+      if (!Array.isArray(names)) return json({ error: '参数错误' }, 400);
+      await env.KV.put('categories:order', JSON.stringify(names));
+      return json({ ok: true });
+    }
     if (path.startsWith('/api/posts')) {
       if (!await isAuthed(request, env)) return json({ error: '未登录' }, 401);
       const index = await getIndex(env);
@@ -216,13 +238,44 @@ export default {
         <div class="field"><label>分类</label><input id="category" list="catList" placeholder="比如：Quantumult X / CF相关"><datalist id="catList"></datalist></div>
         <div class="field"><label>正文（支持 Markdown）</label><textarea id="content" placeholder="开始写吧…"></textarea></div>
         <div class="row"><button onclick="publish()">发布</button><span id="msg" class="meta"></span></div>
-        <h3 style="margin-top:40px">已发布</h3><div id="list"></div>
+        <h3 style="margin-top:40px">分类排序</h3><p class="meta">拖动分类调整首页顺序（手机可用 ↑↓）</p><div id="catOrder"></div>
+        <h3 style="margin-top:32px">已发布</h3><p class="meta">拖动文章调整顺序（手机可用 ↑↓）</p><div id="list"></div>
         <script>
-        async function load(){const posts=await(await fetch('/api/posts')).json();document.getElementById('catList').innerHTML=[...new Set(posts.map(p=>p.category).filter(Boolean))].map(c=>'<option value="'+c.replace(/"/g,'&quot;')+'">').join('');
-          document.getElementById('list').innerHTML=posts.length?posts.map(p=>
-          '<div class="admin-item"><div><strong>'+p.title.replace(/</g,'&lt;')+'</strong><div class="meta">'+new Date(p.created).toLocaleString('zh-CN')+'</div></div>'+
-          '<div class="row"><button class="ghost" onclick="edit(\\''+p.id+'\\')">编辑</button>'+
-          '<button class="danger" onclick="del(\\''+p.id+'\\')">删除</button></div></div>').join(''):'<p class="meta">还没有文章</p>';}
+        let POSTS=[];
+        async function load(){POSTS=await(await fetch('/api/posts')).json();
+          document.getElementById('catList').innerHTML=[...new Set(POSTS.map(p=>p.category).filter(Boolean))].map(c=>'<option value="'+c.replace(/"/g,'&quot;')+'">').join('');
+          renderCats();renderPosts();}
+        function cats(){const seen=[];for(const p of POSTS){const c=p.category||'未分类';if(!seen.includes(c))seen.push(c);}return seen;}
+        function renderCats(){const list=cats();
+          document.getElementById('catOrder').innerHTML=list.length?list.map((c,i)=>
+          '<div class="admin-item" draggable="true" data-cat="'+c.replace(/"/g,'&quot;')+'"><div><span class="drag-handle">⠿</span> <strong>'+c.replace(/</g,'&lt;')+'</strong></div>'+
+          '<div class="row"><button class="ghost" onclick="moveCat('+i+',-1)">↑</button><button class="ghost" onclick="moveCat('+i+',1)">↓</button></div></div>').join('')
+          :'<p class="meta">还没有分类</p>';
+          bindDrag('catOrder','data-cat',async names=>{await fetch('/api/category-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({names})});});}
+        async function moveCat(i,d){const list=cats();const j=i+d;if(j<0||j>=list.length)return;
+          [list[i],list[j]]=[list[j],list[i]];
+          await fetch('/api/category-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({names:list})});
+          POSTS.sort((a,b)=>list.indexOf(a.category||'未分类')-list.indexOf(b.category||'未分类'));
+          renderCats();}
+        function renderPosts(){
+          document.getElementById('list').innerHTML=POSTS.length?POSTS.map((p,i)=>
+          '<div class="admin-item" draggable="true" data-id="'+p.id+'"><div><span class="drag-handle">⠿</span> <strong>'+p.title.replace(/</g,'&lt;')+'</strong><div class="meta">'+(p.category||'未分类')+' · '+new Date(p.created).toLocaleString('zh-CN')+'</div></div>'+
+          '<div class="row"><button class="ghost" onclick="movePost('+i+',-1)">↑</button><button class="ghost" onclick="movePost('+i+',1)">↓</button>'+
+          '<button class="ghost" onclick="edit(\''+p.id+'\')">编辑</button>'+
+          '<button class="danger" onclick="del(\''+p.id+'\')">删除</button></div></div>').join(''):'<p class="meta">还没有文章</p>';
+          bindDrag('list','data-id',async ids=>{await fetch('/api/order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids})});
+            POSTS.sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id));renderCats();});}
+        async function movePost(i,d){const j=i+d;if(j<0||j>=POSTS.length)return;
+          [POSTS[i],POSTS[j]]=[POSTS[j],POSTS[i]];renderPosts();
+          await fetch('/api/order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids:POSTS.map(p=>p.id)})});}
+        function bindDrag(containerId,attr,onDrop){const box=document.getElementById(containerId);let dragEl=null;
+          box.querySelectorAll('.admin-item').forEach(el=>{
+            el.addEventListener('dragstart',()=>{dragEl=el;el.classList.add('dragging');});
+            el.addEventListener('dragend',async()=>{el.classList.remove('dragging');
+              const values=[...box.querySelectorAll('.admin-item')].map(x=>x.getAttribute(attr));await onDrop(values);});
+            el.addEventListener('dragover',e=>{e.preventDefault();if(!dragEl||dragEl===el)return;
+              const rect=el.getBoundingClientRect();const after=(e.clientY-rect.top)>rect.height/2;
+              box.insertBefore(dragEl,after?el.nextSibling:el);});});}
         async function publish(){const body={id:document.getElementById('postId').value||undefined,
           title:document.getElementById('title').value,category:document.getElementById('category').value,content:document.getElementById('content').value};
           const r=await fetch('/api/posts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -279,7 +332,13 @@ export default {
       const index = await getIndex(env);
       const counts = {};
       for (const p of index) counts[p.category || '未分类'] = (counts[p.category || '未分类'] || 0) + 1;
-      const cats = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+      const orderRaw = await env.KV.get('categories:order');
+      const order = orderRaw ? JSON.parse(orderRaw) : [];
+      const cats = Object.entries(counts).sort((a, b) => {
+        const ia = order.indexOf(a[0]), ib = order.indexOf(b[0]);
+        if (ia !== -1 || ib !== -1) return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+        return b[1] - a[1];
+      });
       const body = searchBox('') + (cats.length ? cats.map(([name, n]) => `
         <a class="cat-item" href="/category/${encodeURIComponent(name)}">
           <span class="cat-name">${esc(name)}</span><span class="cat-count">${n} 篇 →</span></a>`).join('')
