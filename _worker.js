@@ -38,8 +38,8 @@ const CSS = `
 *{box-sizing:border-box}
 html,body{max-width:100%;overflow-x:hidden}body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;line-height:1.8;-webkit-font-smoothing:antialiased;overflow-wrap:anywhere}
 .wrap{max-width:720px;margin:0 auto;padding:0 20px 72px}
-header.site{padding:56px 0 28px;border-bottom:1px solid var(--line);margin-bottom:28px}
-header.site h1{margin:0;font-size:34px;letter-spacing:.02em;font-weight:800}
+header.site{padding:36px 0 20px;border-bottom:1px solid var(--line);margin-bottom:20px}
+header.site h1{margin:0;font-size:27px;letter-spacing:.02em;font-weight:800}
 header.site h1 a{color:var(--text);text-decoration:none}
 header.site p{color:var(--muted);margin:8px 0 0;font-size:15px}
 .post-item{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px 26px;margin:18px 0;box-shadow:var(--shadow);transition:transform .15s ease,border-color .15s ease}
@@ -61,10 +61,10 @@ article blockquote{border-left:3px solid var(--accent);margin:18px 0;padding:2px
 article table{border-collapse:collapse;width:100%;margin:16px 0;font-size:15px}
 article th,article td{border:1px solid var(--line);padding:8px 12px;text-align:left}
 a{color:var(--accent)}footer{color:var(--muted);font-size:13px;text-align:center;padding:28px 20px;border-top:1px solid var(--line)}
-.cat-item{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px 26px;margin:14px 0;box-shadow:var(--shadow);text-decoration:none;transition:transform .15s ease,border-color .15s ease}
-.cat-item:hover{transform:translateY(-2px);border-color:var(--accent)}
-.cat-name{font-size:20px;font-weight:700;color:var(--text)}
-.cat-count{color:var(--muted);font-size:14px;white-space:nowrap}
+.cat-item{display:flex;justify-content:space-between;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px 18px;margin:10px 0;box-shadow:var(--shadow);text-decoration:none;transition:border-color .15s ease}
+.cat-item:hover{border-color:var(--accent)}
+.cat-name{font-size:16.5px;font-weight:650;color:var(--text);line-height:1.45;overflow-wrap:anywhere}
+.cat-count{color:var(--muted);font-size:13px;white-space:nowrap;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:2px 10px}
 .drag-handle{cursor:grab;color:var(--muted);margin-right:4px;user-select:none}
 .admin-item.dragging{opacity:.45;border-color:var(--accent)}
 .admin-item[draggable=true]{cursor:grab}
@@ -93,7 +93,7 @@ button.ghost{background:transparent;color:var(--text);border:1px solid var(--lin
 button.danger{background:#dc2626}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .field{margin:16px 0}.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:7px;font-weight:600}
 .admin-item{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 20px;margin:12px 0}
-@media(max-width:560px){header.site{padding:40px 0 22px}header.site h1{font-size:28px}.post-item{padding:20px}article h1{font-size:25px}}
+@media(max-width:560px){header.site{padding:36px 0 20px;border-bottom:1px solid var(--line);margin-bottom:20px}header.site h1{margin:0;font-size:27px;letter-spacing:.02em;font-weight:800}.post-item{padding:20px}article h1{font-size:25px}}
 `
 
 function layout(title, body, desc) {
