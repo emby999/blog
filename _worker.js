@@ -158,8 +158,9 @@ function renderMarkdown(md) {
   if (inCode) html += '<pre><code>' + esc(codeBuf.join('\n')) + '</code></pre>';
   flushPara(); flushList();
   // 紧凑化：<p><strong>名称</strong><br><a>链接</a></p> -> 一行条目
-  html = html.replace(/<p><strong>([^<]+)<\/strong><br><a href="([^"]+)"[^>]*>[^<]*<\/a><\/p>/g,
-    '<div class="link-row"><span class="link-name">$1</span><a class="link-url" href="$2" target="_blank" rel="noopener">$2</a></div>');
+  html = html.replace(/<strong>([^<]+)<\/strong><br><a href="([^"]+)"[^>]*>[^<]*<\/a>(<br>)?/g,
+    '</p><div class="link-row"><span class="link-name">$1</span><a class="link-url" href="$2" target="_blank" rel="noopener">$2</a></div><p>');
+  html = html.replace(/<p>\s*<\/p>/g, '');
   // 单独链接段落也紧凑化
   html = html.replace(/<p><a href="([^"]+)"[^>]*>([^<]*)<\/a><\/p>/g,
     '<div class="link-row"><a class="link-url" href="$1" target="_blank" rel="noopener">$2</a></div>');
