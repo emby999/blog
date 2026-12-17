@@ -234,7 +234,7 @@ export default {
     if (path.startsWith('/img/')) {
       const { value, metadata } = await env.KV.getWithMetadata('img:' + path.slice(5), { type: 'arrayBuffer' });
       if (!value) return new Response('Not found', { status: 404 });
-      return new Response(value, { headers: { 'Content-Type': (metadata && metadata.type) || 'image/png', 'Cache-Control': 'public, max-age=31536000, immutable' } });
+      return new Response(value, { headers: { 'Content-Type': (metadata && (metadata.type || metadata.content_type)) || 'image/png', 'Cache-Control': 'public, max-age=31536000, immutable' } });
     }
     if (path === '/api/export' && request.method === 'GET') {
       if (!await isAuthed(request, env)) return json({ error: '未登录' }, 401);
