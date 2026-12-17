@@ -87,7 +87,7 @@ article p{margin:10px 0}
 .link-name{display:block;font-weight:700;color:var(--accent);overflow-wrap:anywhere}
 .link-url{display:block;color:var(--muted);font-size:13px;line-height:1.5;text-decoration:none;overflow-wrap:anywhere;word-break:break-all}
 .link-url:hover{color:var(--accent);text-decoration:underline}
-body::before{content:'';position:fixed;inset:0;background:url(/bg) center/cover no-repeat;opacity:.32;z-index:-1}
+body::before{content:'';position:fixed;inset:0;background:url(/bg) center/cover no-repeat;opacity:.38;z-index:-1}
 @media(prefers-color-scheme:dark){body::before{opacity:.22}}
 .empty{text-align:center;color:var(--muted);padding:64px 0}
 input,textarea{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font-size:16px;font-family:inherit}
@@ -216,7 +216,7 @@ export default {
       return json({ url: '/img/' + id });
     }
     if (path === '/bg') {
-      const bgIds = ["mxreb3w1sa4gyz", "mxrebaxozcy79p", "mxrebi74c5d0fw", "mxrebndtk5j6gg", "mxrebuwrybwgbk", "mxrec01wnea1sg", "mxrec6w8yh9e06", "mxrecbd3f62bxu"];
+      const bgIds = ["mxree3iz2ncw3w", "mxreeaa36iyhqg", "mxreem6i7h418d", "mxreewmb7oml35", "mxref419kb08ny", "mxref9qzo3kuhg", "mxrefdx0jmszon", "bg1a2837bde0500", "bg1a2837bde0501", "bg1a2837bde0602", "bg1a2837bde0703", "bg1a2837bde0704", "bg1a2837bde0805", "bg1a2837be01a06", "bg1a2837be02207", "bg1a2837be06c08", "bg1a2837be0aa09", "bg1a2837be0d110", "bg1a2837be0d411", "bg1a2837be1c112", "bg1a2837be22713", "bg1a2837be2a414", "bg1a2837be2fa15", "bg1a2837be30316", "bg1a2837be32817", "bg1a2837be35018", "bg1a2837be42e19", "bg1a2837be4e720", "bg1a2837be4f721", "bg1a2837be53f22", "bg1a2837be57623", "bg1a2837be5ad24", "bg1a2837be6a625", "bg1a2837be6ce26", "bg1a2837be71127", "bg1a2837be71728", "bg1a2837be78329", "bg1a2837be78430", "bg1a2837be84a31", "bg1a2837be8ab32", "bg1a2837be90933", "bg1a2837be96f34"];
       const pick = bgIds[Math.floor(Math.random() * bgIds.length)];
       return new Response(null, { status: 302, headers: { Location: '/img/' + pick, 'Cache-Control': 'no-store' } });
     }
