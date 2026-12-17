@@ -261,8 +261,8 @@ export default {
           document.getElementById('list').innerHTML=POSTS.length?POSTS.map((p,i)=>
           '<div class="admin-item" draggable="true" data-id="'+p.id+'"><div><span class="drag-handle">⠿</span> <strong>'+p.title.replace(/</g,'&lt;')+'</strong><div class="meta">'+(p.category||'未分类')+' · '+new Date(p.created).toLocaleString('zh-CN')+'</div></div>'+
           '<div class="row"><button class="ghost" onclick="movePost('+i+',-1)">↑</button><button class="ghost" onclick="movePost('+i+',1)">↓</button>'+
-          '<button class="ghost" onclick="edit(\''+p.id+'\')">编辑</button>'+
-          '<button class="danger" onclick="del(\''+p.id+'\')">删除</button></div></div>').join(''):'<p class="meta">还没有文章</p>';
+          '<button class="ghost" onclick="edit(\\\''+p.id+'\\\')">编辑</button>'+
+          '<button class="danger" onclick="del(\\\''+p.id+'\\\')">删除</button></div></div>').join(''):'<p class="meta">还没有文章</p>';
           bindDrag('list','data-id',async ids=>{await fetch('/api/order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids})});
             POSTS.sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id));renderCats();});}
         async function movePost(i,d){const j=i+d;if(j<0||j>=POSTS.length)return;
