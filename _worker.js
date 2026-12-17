@@ -78,6 +78,13 @@ article a{text-decoration:underline;text-underline-offset:3px;word-break:break-a
 article li{margin:6px 0}
 .post-full{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px 28px;margin:20px 0;box-shadow:var(--shadow)}
 .post-full-title{font-size:23px;line-height:1.45;margin:0 0 6px;font-weight:800}
+article{font-size:16px;line-height:1.7}
+article p{margin:10px 0}
+.link-row{display:flex;align-items:baseline;gap:12px;padding:9px 14px;margin:8px 0;background:var(--bg);border:1px solid var(--line);border-radius:12px}
+.link-name{font-weight:700;color:var(--accent);white-space:nowrap}
+.link-url{color:var(--muted);font-size:13.5px;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.link-url:hover{color:var(--accent);text-decoration:underline}
+@media(max-width:560px){.link-row{flex-direction:column;gap:2px;padding:10px 14px}.link-name{white-space:normal}}
 .empty{text-align:center;color:var(--muted);padding:64px 0}
 input,textarea{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font-size:16px;font-family:inherit}
 input:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
@@ -150,6 +157,12 @@ function renderMarkdown(md) {
   }
   if (inCode) html += '<pre><code>' + esc(codeBuf.join('\n')) + '</code></pre>';
   flushPara(); flushList();
+  // 紧凑化：<p><strong>名称</strong><br><a>链接</a></p> -> 一行条目
+  html = html.replace(/<p><strong>([^<]+)<\/strong><br><a href="([^"]+)"[^>]*>[^<]*<\/a><\/p>/g,
+    '<div class="link-row"><span class="link-name">$1</span><a class="link-url" href="$2" target="_blank" rel="noopener">$2</a></div>');
+  // 单独链接段落也紧凑化
+  html = html.replace(/<p><a href="([^"]+)"[^>]*>([^<]*)<\/a><\/p>/g,
+    '<div class="link-row"><a class="link-url" href="$1" target="_blank" rel="noopener">$2</a></div>');
   return html;
 }
 
