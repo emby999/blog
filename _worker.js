@@ -39,6 +39,10 @@ async function getIndex(env) {
   const raw = await env.KV.get('posts:index');
   return raw ? JSON.parse(raw) : [];
 }
+function countItems(content) {
+  const m = (content || '').match(/^\*\*\(\d+\)/gm);
+  return m ? m.length : 0;
+}
 async function saveIndex(env, index) { await env.KV.put('posts:index', JSON.stringify(index)); }
 
 const CSS = `
@@ -313,13 +317,13 @@ export default {
           const item = index.find(p => p.id === body.id);
           if (!item) return json({ error: '文章不存在' }, 404);
           item.title = title; item.category = category; item.status = status; item.pinned = pinned; item.updated = now;
-          item.excerpt = makeExcerpt(content);
+          item.excerpt = makeExcerpt(content); item.items = countItems(content);
           await env.KV.put('post:' + body.id, JSON.stringify({ ...item, content }));
           await saveIndex(env, index);
           return json(item);
         }
         const id = now.toString(36) + Math.random().toString(36).slice(2, 6);
-        const item = { id, title, category, status, pinned, created: now, updated: now, excerpt: makeExcerpt(content) };
+        const item = { id, title, category, status, pinned, created: now, updated: now, excerpt: makeExcerpt(content), items: countItems(content) };
         index.unshift(item);
         await env.KV.put('post:' + id, JSON.stringify({ ...item, content }));
         await saveIndex(env, index);
@@ -493,6 +497,16 @@ export default {
       const orderRaw = await env.KV.get('categories:order');
       const order = orderRaw ? JSON.parse(orderRaw) : [];
       const pinnedCats = new Set(index.filter(p => p.status !== 'draft' && p.pinned).map(p => p.category || '未分类'));
+      const itemCounts = {};
+      for (const p of index.filter(p => p.status !== 'draft')) {
+        let c = p.items;
+        if (c === undefined) {
+          const rawPost = await env.KV.get('post:' + p.id);
+          c = rawPost ? countItems(JSON.parse(rawPost).content) : 0;
+        }
+        const cat = p.category || '未分类';
+        itemCounts[cat] = (itemCounts[cat] || 0) + c;
+      }
       const catViewMap = {};
       for (const name of Object.keys(counts)) catViewMap[name] = await getViews(env, 'views:cat:' + name);
       const cats = Object.entries(counts).sort((a, b) => {
@@ -504,7 +518,7 @@ export default {
       });
       const body = searchBox('') + (cats.length ? '<div class="cat-grid">' + cats.map(([name, n]) => `
         <a class="cat-item" href="/category/${encodeURIComponent(name)}">
-          <span class="cat-name">${pinnedCats.has(name) ? '📌 ' : ''}${esc(name)}</span><span class="cat-count">${n} 篇 · 👁 ${catViewMap[name] || 0} →</span></a>`).join('') + '</div>'
+          <span class="cat-name">${pinnedCats.has(name) ? '📌 ' : ''}${esc(name)}</span><span class="cat-count">${n} 篇${itemCounts[name] ? ' · ' + itemCounts[name] + ' 项' : ''} · 👁 ${catViewMap[name] || 0} →</span></a>`).join('') + '</div>'
         : '<div class="empty">还没有文章，去 <a href="/admin">后台</a> 写第一篇吧</div>');
       return layout(SITE_NAME, body);
     }
