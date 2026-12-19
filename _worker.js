@@ -40,8 +40,8 @@ async function getIndex(env) {
   return raw ? JSON.parse(raw) : [];
 }
 function countItems(content) {
-  const m = (content || '').match(/^\*\*\(\d+\)/gm);
-  return m ? m.length : 0;
+  const lines = (content || '').split('\n').filter(l => /https?:\/\//.test(l));
+  return lines.length;
 }
 async function saveIndex(env, index) { await env.KV.put('posts:index', JSON.stringify(index)); }
 
@@ -499,8 +499,8 @@ export default {
       const pinnedCats = new Set(index.filter(p => p.status !== 'draft' && p.pinned).map(p => p.category || '未分类'));
       const itemCounts = {};
       for (const p of index.filter(p => p.status !== 'draft')) {
-        let c = p.items;
-        if (c === undefined) {
+        let c;
+        if (true) {
           const rawPost = await env.KV.get('post:' + p.id);
           c = rawPost ? countItems(JSON.parse(rawPost).content) : 0;
         }
@@ -518,7 +518,7 @@ export default {
       });
       const body = searchBox('') + (cats.length ? '<div class="cat-grid">' + cats.map(([name, n]) => `
         <a class="cat-item" href="/category/${encodeURIComponent(name)}">
-          <span class="cat-name">${pinnedCats.has(name) ? '📌 ' : ''}${esc(name)}</span><span class="cat-count">${n} 篇${itemCounts[name] ? ' · ' + itemCounts[name] + ' 项' : ''} · 👁 ${catViewMap[name] || 0} →</span></a>`).join('') + '</div>'
+          <span class="cat-name">${pinnedCats.has(name) ? '📌 ' : ''}${esc(name)}</span><span class="cat-count">${n} 篇${itemCounts[name] !== undefined ? ' · ' + itemCounts[name] + ' 项' : ''} · 👁 ${catViewMap[name] || 0} →</span></a>`).join('') + '</div>'
         : '<div class="empty">还没有文章，去 <a href="/admin">后台</a> 写第一篇吧</div>');
       return layout(SITE_NAME, body);
     }
