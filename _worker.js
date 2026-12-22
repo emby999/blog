@@ -666,10 +666,10 @@ export default {
       }
       const postHits = q ? index.filter(p => p.status !== 'draft').filter(p => (p.title + ' ' + (p.category || '')).toLowerCase().includes(q)) : [];
       const itemCards = itemHits.map(h =>
-        '<a class="cat-card" href="/category/' + encodeURIComponent(h.category) + '?item=' + encodeURIComponent(h.name) + '">'
-        + '<span class="cat-name">' + esc(h.name) + '</span>'
-        + '<span class="cat-desc">' + esc(h.category) + '</span>'
-        + '<span class="cat-count">' + esc(h.url) + '</span></a>').join('');
+        '<a class="cat-card" style="display:block;background:rgba(255,255,255,.55);backdrop-filter:blur(14px) saturate(1.4);border-radius:14px;padding:14px;text-decoration:none;color:inherit;overflow:hidden" href="/category/' + encodeURIComponent(h.category) + '?item=' + encodeURIComponent(h.name) + '">'
+        + '<span class="cat-name" style="display:block">' + esc(h.name) + '</span>'
+        + '<span class="cat-desc" style="display:block">' + esc(h.category) + '</span>'
+        + '<span class="cat-count" style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(h.url) + '</span></a>').join('');
       const body = searchBox(q)
         + (itemHits.length ? '<div class="cat-grid">' + itemCards + '</div>' : '')
         + (postHits.length ? postHits.map(postCard).join('') : '')
