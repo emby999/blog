@@ -300,7 +300,9 @@ export default {
     }
     if (path === '/bg') {
       const bgIds = ["bg4k001","bg4k002","bg4k003","bg4k004","bg4k005","bg4k006","bg4k007","bg4k008","bg4k009","bg4k010","bg4k011","bg4k012","bg4k013","bg4k014","bg4k015","bg4k016","bg4k017","bg4k018","bg4k019","bg4k020","bg4k021","bg4k022","bg4k023","bg4k024","bg4k025","bg4k026","bg4k027","bg4k028","bg4k029","bg4k030","bg4k031","bg4k032","bg4k033","bg4k034","bg4k035","bg4k036","bg4k037","bg4k038","bg4k039","bg4k040","bg4k041","bg4k042","bg4k043","bg4k044","bg4k045","bg4k046","bg4k047","bg4k048","bg4k049","bg4k050"];
-      const pick = bgIds[Math.floor(Math.random() * bgIds.length)];
+      let pick = bgIds[Math.floor(Math.random() * bgIds.length)];
+      const bgSetRaw = await env.KV.get('settings:bg');
+      if (bgSetRaw) { const s = JSON.parse(bgSetRaw); if (s.mode === 'fixed' && bgIds.includes(s.id)) pick = s.id; }
       return new Response(null, { status: 302, headers: { Location: '/img/' + pick, 'Cache-Control': 'no-store' } });
     }
     if (path.startsWith('/img/')) {
@@ -391,6 +393,18 @@ export default {
       await env.KV.put('categories:order', JSON.stringify(names));
       return json({ ok: true });
     }
+    if (path === '/api/bg-settings' && request.method === 'GET') {
+      if (!await isAuthed(request, env)) return json({ error: '未登录' }, 401);
+      const raw = await env.KV.get('settings:bg');
+      return json(raw ? JSON.parse(raw) : { mode: 'rotate', id: null });
+    }
+    if (path === '/api/bg-settings' && request.method === 'POST') {
+      if (!await isAuthed(request, env)) return json({ error: '未登录' }, 401);
+      const s = await request.json().catch(() => null);
+      if (!s || !['rotate', 'fixed'].includes(s.mode)) return json({ error: '参数错误' }, 400);
+      await env.KV.put('settings:bg', JSON.stringify({ mode: s.mode, id: s.id || null }));
+      return json({ ok: true });
+    }
     if (path === '/api/category-desc' && request.method === 'GET') {
       if (!await isAuthed(request, env)) return json({ error: '未登录' }, 401);
       return json(await getCatDesc(env));
@@ -471,13 +485,16 @@ export default {
         <textarea id="content" placeholder="开始写吧…"></textarea></div>
         <div class="row"><label class="check"><input type="checkbox" id="pinned" style="width:auto"> 置顶</label></div>
         <div class="row"><button onclick="publish('published')">发布</button><button class="ghost" onclick="publish('draft')">存草稿</button><a href="/api/export"><button type="button" class="ghost">备份导出</button></a><span id="msg" class="meta"></span></div>
+        <h3 style="margin-top:40px">背景图</h3><p class="meta">自动轮播：每次刷新随机一张；点一张图设为长期固定背景</p>
+        <div class="row"><button class="ghost" onclick="setBgRotate()">开启自动轮播</button><span id="bgMsg" class="meta"></span></div>
+        <div id="bgGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px;margin-top:12px"></div>
         <h3 style="margin-top:40px">分类排序</h3><p class="meta">拖动分类调整首页顺序（手机可用 ↑↓）；说明框改完点别处自动保存</p><div id="catOrder"></div>
         <h3 style="margin-top:32px">已发布</h3><p class="meta">拖动文章调整顺序（手机可用 ↑↓）</p><div id="list"></div>
         <script>
         let POSTS=[];let CATDESC={};
         async function load(){POSTS=await(await fetch('/api/posts')).json();CATDESC=await(await fetch('/api/category-desc')).json().catch(()=>({}));
           document.getElementById('catList').innerHTML=[...new Set(POSTS.map(p=>p.category).filter(Boolean))].map(c=>'<option value="'+c.replace(/"/g,'&quot;')+'">').join('');
-          renderCats();renderPosts();}
+          renderCats();renderPosts();renderBg();}
         function cats(){const seen=[];for(const p of POSTS){const c=p.category||'未分类';if(!seen.includes(c))seen.push(c);}return seen;}
         function renderCats(){const list=cats();
           document.getElementById('catOrder').innerHTML=list.length?list.map((c,i)=>
@@ -485,6 +502,13 @@ export default {
           '<div class="row"><button class="ghost" onclick="moveCat('+i+',-1)">↑</button><button class="ghost" onclick="moveCat('+i+',1)">↓</button></div></div>').join('')
           :'<p class="meta">还没有分类</p>';
           bindDrag('catOrder','data-cat',async names=>{await fetch('/api/category-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({names})});});}
+        async function renderBg(){const s=await(await fetch('/api/bg-settings')).json().catch(()=>({mode:'rotate'}));
+          document.getElementById('bgMsg').textContent=s.mode==='fixed'?'当前：固定 '+s.id:'当前：自动轮播';
+          let html='';for(let i=1;i<=50;i++){const id='bg4k'+String(i).padStart(3,'0');
+            html+='<img src="/img/'+id+'" loading="lazy" onclick="setBgFixed(\''+id+'\')" style="width:100%;height:110px;object-fit:cover;border-radius:10px;cursor:pointer;border:3px solid '+(s.mode==='fixed'&&s.id===id?'#9a3412':'transparent')+'">';}
+          document.getElementById('bgGrid').innerHTML=html;}
+        async function setBgRotate(){await fetch('/api/bg-settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'rotate'})});renderBg();}
+        async function setBgFixed(id){await fetch('/api/bg-settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'fixed',id})});renderBg();}
         async function saveDesc(el){const c=el.closest('.admin-item').getAttribute('data-cat');CATDESC[c]=el.value;await fetch('/api/category-desc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(CATDESC)});}
         async function moveCat(i,d){const list=cats();const j=i+d;if(j<0||j>=list.length)return;
           [list[i],list[j]]=[list[j],list[i]];
