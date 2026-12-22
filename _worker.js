@@ -251,6 +251,11 @@ function renderMarkdown(md) {
 }
 
 
+async function getBgList(env) {
+  const raw = await env.KV.get('settings:bglist');
+  if (raw) return JSON.parse(raw);
+  return Array.from({length:50},(_,i)=>'bg4k'+String(i+1).padStart(3,'0'));
+}
 async function getCatDesc(env) {
   const raw = await env.KV.get('categories:desc');
   return Object.assign({}, CAT_DESC, raw ? JSON.parse(raw) : {});
@@ -299,7 +304,7 @@ export default {
       return json({ url: '/img/' + id });
     }
     if (path === '/bg') {
-      const bgIds = ["bg4k001","bg4k002","bg4k003","bg4k004","bg4k005","bg4k006","bg4k007","bg4k008","bg4k009","bg4k010","bg4k011","bg4k012","bg4k013","bg4k014","bg4k015","bg4k016","bg4k017","bg4k018","bg4k019","bg4k020","bg4k021","bg4k022","bg4k023","bg4k024","bg4k025","bg4k026","bg4k027","bg4k028","bg4k029","bg4k030","bg4k031","bg4k032","bg4k033","bg4k034","bg4k035","bg4k036","bg4k037","bg4k038","bg4k039","bg4k040","bg4k041","bg4k042","bg4k043","bg4k044","bg4k045","bg4k046","bg4k047","bg4k048","bg4k049","bg4k050"];
+      const bgIds = await getBgList(env);
       let pick = bgIds[Math.floor(Math.random() * bgIds.length)];
       const bgSetRaw = await env.KV.get('settings:bg');
       if (bgSetRaw) { const s = JSON.parse(bgSetRaw); if (s.mode === 'fixed' && bgIds.includes(s.id)) pick = s.id; }
@@ -391,6 +396,34 @@ export default {
       const { names } = await request.json().catch(() => ({}));
       if (!Array.isArray(names)) return json({ error: '参数错误' }, 400);
       await env.KV.put('categories:order', JSON.stringify(names));
+      return json({ ok: true });
+    }
+    if (path === '/api/bg-list' && request.method === 'GET') {
+      if (!await isAuthed(request, env)) return json({ error: '未登录' }, 401);
+      return json(await getBgList(env));
+    }
+    if (path === '/api/bg-upload' && request.method === 'POST') {
+      if (!await isAuthed(request, env)) return json({ error: '未登录' }, 401);
+      const form = await request.formData().catch(() => null);
+      const file = form && form.get('file');
+      if (!file || typeof file.arrayBuffer !== 'function') return json({ error: '没有文件' }, 400);
+      if (file.size > 10 * 1024 * 1024) return json({ error: '图片不能超过 10MB' }, 400);
+      if (!String(file.type || '').startsWith('image/')) return json({ error: '只能上传图片' }, 400);
+      const id = 'bgup' + Date.now().toString(36);
+      await env.KV.put('img:' + id, await file.arrayBuffer(), { metadata: { type: file.type } });
+      const list = await getBgList(env); list.push(id);
+      await env.KV.put('settings:bglist', JSON.stringify(list));
+      return json({ ok: true, id });
+    }
+    if (path === '/api/bg-delete' && request.method === 'POST') {
+      if (!await isAuthed(request, env)) return json({ error: '未登录' }, 401);
+      const { id } = await request.json().catch(() => ({}));
+      const list = (await getBgList(env)).filter(x => x !== id);
+      await env.KV.put('settings:bglist', JSON.stringify(list));
+      await env.KV.delete('img:' + id);
+      const sRaw = await env.KV.get('settings:bg');
+      if (sRaw) { const s = JSON.parse(sRaw); if (s.mode === 'fixed' && s.id === id)
+        await env.KV.put('settings:bg', JSON.stringify({ mode: 'rotate', id: null })); }
       return json({ ok: true });
     }
     if (path === '/api/bg-settings' && request.method === 'GET') {
@@ -485,8 +518,8 @@ export default {
         <textarea id="content" placeholder="开始写吧…"></textarea></div>
         <div class="row"><label class="check"><input type="checkbox" id="pinned" style="width:auto"> 置顶</label></div>
         <div class="row"><button onclick="publish('published')">发布</button><button class="ghost" onclick="publish('draft')">存草稿</button><a href="/api/export"><button type="button" class="ghost">备份导出</button></a><span id="msg" class="meta"></span></div>
-        <h3 style="margin-top:40px">背景图</h3><p class="meta">自动轮播：每次刷新随机一张；点一张图设为长期固定背景</p>
-        <div class="row"><button class="ghost" onclick="setBgRotate()">开启自动轮播</button><span id="bgMsg" class="meta"></span></div>
+        <h3 style="margin-top:40px">背景图</h3><p class="meta">自动轮播：每次刷新随机一张；点一张图设为长期固定背景，点图右上角 × 删除</p>
+        <div class="row"><button class="ghost" onclick="setBgRotate()">开启自动轮播</button><button class="ghost" onclick="document.getElementById('bgFile').click()">上传背景图</button><input type="file" id="bgFile" accept="image/*" style="display:none" onchange="uploadBg(this.files[0])"><span id="bgMsg" class="meta"></span></div>
         <div id="bgGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px;margin-top:12px"></div>
         <h3 style="margin-top:40px">分类排序</h3><p class="meta">拖动分类调整首页顺序（手机可用 ↑↓）；说明框改完点别处自动保存</p><div id="catOrder"></div>
         <h3 style="margin-top:32px">已发布</h3><p class="meta">拖动文章调整顺序（手机可用 ↑↓）</p><div id="list"></div>
@@ -503,10 +536,16 @@ export default {
           :'<p class="meta">还没有分类</p>';
           bindDrag('catOrder','data-cat',async names=>{await fetch('/api/category-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({names})});});}
         async function renderBg(){const s=await(await fetch('/api/bg-settings')).json().catch(()=>({mode:'rotate'}));
+          const list=await(await fetch('/api/bg-list')).json().catch(()=>[]);
           document.getElementById('bgMsg').textContent=s.mode==='fixed'?'当前：固定 '+s.id:'当前：自动轮播';
-          let html='';for(let i=1;i<=50;i++){const id='bg4k'+String(i).padStart(3,'0');
-            html+='<img src="/img/'+id+'" loading="lazy" data-bgid="'+id+'" onclick="setBgFixed(this.dataset.bgid)" style="width:100%;height:110px;object-fit:cover;border-radius:10px;cursor:pointer;border:3px solid '+(s.mode==='fixed'&&s.id===id?'#9a3412':'transparent')+'">';}
-          document.getElementById('bgGrid').innerHTML=html;}
+          document.getElementById('bgGrid').innerHTML=list.map(id=>
+            '<div style="position:relative"><img src="/img/'+id+'" loading="lazy" data-bgid="'+id+'" onclick="setBgFixed(this.dataset.bgid)" style="width:100%;height:110px;object-fit:cover;border-radius:10px;cursor:pointer;border:3px solid '+(s.mode==='fixed'&&s.id===id?'#9a3412':'transparent')+'">'
+            +'<button data-bgid="'+id+'" onclick="deleteBg(this.dataset.bgid)" style="position:absolute;top:4px;right:4px;background:rgba(0,0,0,.55);color:#fff;border:0;border-radius:50%;width:24px;height:24px;padding:0;font-size:14px;cursor:pointer">×</button></div>').join('');}
+        async function uploadBg(file){if(!file)return;const fd=new FormData();fd.append('file',file);
+          const r=await fetch('/api/bg-upload',{method:'POST',body:fd});
+          if(r.ok)renderBg();else alert((await r.json().catch(()=>({}))).error||'上传失败');}
+        async function deleteBg(id){if(!confirm('删除这张背景图？'))return;
+          await fetch('/api/bg-delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})});renderBg();}
         async function setBgRotate(){await fetch('/api/bg-settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'rotate'})});renderBg();}
         async function setBgFixed(id){await fetch('/api/bg-settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'fixed',id})});renderBg();}
         async function saveDesc(el){const c=el.closest('.admin-item').getAttribute('data-cat');CATDESC[c]=el.value;await fetch('/api/category-desc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(CATDESC)});}
