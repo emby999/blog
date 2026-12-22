@@ -272,14 +272,19 @@ export default {
       if (!h) body = '<p><a href="/">← 返回首页</a></p><div class="empty">还没有健康核对报告，明早 08:07 同步后自动生成</div>';
       else {
         const when = new Date(h.at).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false });
-        const forkRows = Object.entries(h.forks || {}).map(([k, v]) =>
-          `<div class="link-row"><span class="link-name">${v === 0 ? '✅' : '⚠️'} ${esc(k)}</span><span>${v === 0 ? '最新' : '落后 ' + v}</span></div>`).join('');
-        const domRows = Object.entries(h.domains || {}).map(([k, v]) =>
-          `<div class="link-row"><span class="link-name">${v === 200 ? '✅' : '❌'} ${esc(k)}</span><span>${v}</span></div>`).join('');
+        const card = (name, ok, bad, label) =>
+          `<div style="border:1px solid ${bad ? '#ef4444' : ok ? 'var(--line)' : '#f59e0b'};border-radius:12px;padding:12px 14px;background:var(--card)">
+            <div style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${bad ? '#ef4444' : ok ? '#22c55e' : '#f59e0b'};margin-right:6px"></span>${esc(name)}</div>
+            <div style="color:var(--muted);font-size:13px;margin-top:4px">${esc(label)}</div></div>`;
+        const grid = cards => `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:10px 0 22px">${cards}</div>`;
+        const forkCards = Object.entries(h.forks || {}).map(([k, v]) =>
+          card(k, v === 0, false, v === 0 ? '最新' : '落后 ' + v + ' 个提交')).join('');
+        const domCards = Object.entries(h.domains || {}).map(([k, v]) =>
+          card(k, v === 200, v !== 200, v === 200 ? '正常 200' : '异常 ' + v)).join('');
         body = `<p><a href="/">← 返回首页</a></p><article><h1>${h.ok ? '✅ 全部正常' : '⚠️ 有 ' + (h.problems || []).length + ' 项问题'}</h1>
         <div class="meta">核对时间 ${esc(when)} · QX 重写 ${h.qxItems ?? '-'} 项</div>
         ${(h.problems || []).length ? '<p><strong>问题：</strong>' + h.problems.map(esc).join('；') + '</p>' : ''}
-        <h2>仓库同步</h2>${forkRows}<h2>域名状态</h2>${domRows}</article>`;
+        <h2>仓库同步</h2>${grid(forkCards)}<h2>域名状态</h2>${grid(domCards)}</article>`;
       }
       return layout('健康状态 · ' + SITE_NAME, body, '自托管项目健康核对');
     }
