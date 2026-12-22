@@ -75,12 +75,12 @@ article table{border-collapse:collapse;width:100%;margin:16px 0;font-size:15px}
 article th,article td{border:1px solid var(--line);padding:8px 12px;text-align:left}
 a{color:var(--accent)}footer{color:var(--muted);font-size:13px;text-align:center;padding:28px 20px;border-top:1px solid var(--line)}
 .cat-grid{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}
-.cat-item{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:15px 18px;text-decoration:none;border-bottom:1px solid var(--line);transition:background .15s ease}
+.cat-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 16px;text-decoration:none;border-bottom:1px solid var(--line);transition:background .15s ease}
 .cat-item:last-child{border-bottom:0}
 .cat-item:hover{background:var(--bg)}
 .cat-item:hover{border-color:var(--accent)}
-.cat-name{font-size:16px;font-weight:600;color:var(--text);line-height:1.45;overflow-wrap:anywhere}
-.cat-count{color:var(--muted);font-size:13px;white-space:nowrap}
+.cat-name{font-size:15px;font-weight:600;color:var(--text);line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.cat-count{color:var(--muted);font-size:12px;white-space:nowrap;flex-shrink:0}
 .drag-handle{cursor:grab;color:var(--muted);margin-right:4px;user-select:none}
 .admin-item.dragging{opacity:.45;border-color:var(--accent)}
 .admin-item[draggable=true]{cursor:grab}
