@@ -133,7 +133,7 @@ function layout(title, body, desc, noBg) {
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✍️</text></svg>">
 <link rel="alternate" type="application/rss+xml" title="RSS" href="/rss.xml">
 <style>${CSS}${noBg ? 'body::before{display:none}.admin-item{background:#fffdf9}input,textarea{background:#fffdf9;color:#222;text-shadow:none}@media(prefers-color-scheme:dark){.admin-item,input,textarea{background:#211d1a;color:#eee}}' : ''}</style></head><body><div class="wrap">
-<header class="site"><h1><a href="/">${SITE_NAME}</a></h1><p>${SITE_DESC}</p></header>
+<header class="site"><h1><a href="/">${SITE_NAME}</a></h1><p>${SITE_DESC} <a id="health-badge" href="/health" style="text-decoration:none"></a></p></header><script>fetch("/api/health.json").then(r=>r.json()).then(h=>{var e=document.getElementById("health-badge");if(e&&h)e.textContent=h.ok?"✅ 全部正常":"⚠️ "+(h.problems||[]).length+" 项问题";}).catch(function(){});</script>
 ${body}</div><footer>© ${new Date().getFullYear()} ${SITE_NAME} · <a href="/health">健康状态</a></footer></body></html>`,
     { headers: { 'Content-Type': 'text/html;charset=utf-8' } });
 }
@@ -260,6 +260,10 @@ export default {
       return new Response(JSON.stringify({ exported_at: new Date().toISOString(), posts }, null, 2), {
         headers: { 'Content-Type': 'application/json;charset=utf-8',
                    'Content-Disposition': 'attachment; filename="blog-backup.json"' } });
+    }
+    if (path === '/api/health.json') {
+      const raw = await env.KV.get('health:latest');
+      return new Response(raw || 'null', { headers: { 'Content-Type': 'application/json;charset=utf-8', 'Cache-Control': 'no-store' } });
     }
     if (path === '/health') {
       const raw = await env.KV.get('health:latest');
