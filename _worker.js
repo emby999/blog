@@ -113,7 +113,8 @@ article p{margin:10px 0}
 .link-url{display:block;color:var(--muted);font-size:12px;line-height:1.5;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item-copy-btn{position:static;flex-shrink:0;background:transparent;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:1px 7px;font-size:11px;font-weight:400;cursor:pointer}
 .link-url:hover{color:var(--accent);text-decoration:underline}
-body::before{display:none}
+body{background:linear-gradient(135deg,#fdf6ec 0%,#fde8e0 35%,#e3ecfd 70%,#e6f7ee 100%);background-attachment:fixed}
+@media(prefers-color-scheme:dark){body{background:linear-gradient(135deg,#1a1512 0%,#241a1e 35%,#141a26 70%,#12201a 100%);background-attachment:fixed}}
 .post-full,.post-card{backdrop-filter:none;-webkit-backdrop-filter:none}
 .search input{background:rgba(255,255,255,0);backdrop-filter:none;-webkit-backdrop-filter:none}
 @media(prefers-color-scheme:dark){.search input{background:rgba(20,18,16,0)}}
@@ -143,7 +144,7 @@ function layout(title, body, desc, noBg) {
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc || SITE_DESC)}"><meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✍️</text></svg>">
 <link rel="alternate" type="application/rss+xml" title="RSS" href="/rss.xml">
-<style>${CSS}${noBg ? 'body::before{display:none}.admin-item{background:#fffdf9}input,textarea{background:#fffdf9;color:#222;text-shadow:none}@media(prefers-color-scheme:dark){.admin-item,input,textarea{background:#211d1a;color:#eee}}' : ''}</style></head><body><div class="wrap">
+<style>${CSS}${noBg ? 'body{background:var(--bg)}.admin-item{background:#fffdf9}input,textarea{background:#fffdf9;color:#222;text-shadow:none}@media(prefers-color-scheme:dark){.admin-item,input,textarea{background:#211d1a;color:#eee}}' : ''}</style></head><body><div class="wrap">
 <header class="site"><h1><a href="/">${SITE_NAME}</a></h1><p>${SITE_DESC} <a id="health-badge" href="/health" style="text-decoration:none">健康状态 <span id="health-dot" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#9ca3af;vertical-align:middle"></span></a></p></header><style>@keyframes health-blink{0%,100%{opacity:1}50%{opacity:.25}}#health-dot{animation:health-blink 1.2s infinite}</style><script>fetch("/api/health.json").then(r=>r.json()).then(function(h){var d=document.getElementById("health-dot");if(!d||!h)return;var down=Object.values(h.domains||{}).some(function(s){return s!==200;});d.style.background=h.ok?"#22c55e":(down?"#ef4444":"#f59e0b");d.style.boxShadow="0 0 6px "+d.style.background;}).catch(function(){});</script>
 ${body}</div><script>
 (function(){
