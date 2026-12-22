@@ -651,7 +651,8 @@ export default {
       let itemHits = [];
       if (q) {
         for (const p of index.filter(p => p.status !== 'draft')) {
-          const post = await getPost(env, p.id);
+          const rawPost = await env.KV.get('post:' + p.id);
+          const post = rawPost ? JSON.parse(rawPost) : null;
           if (!post) continue;
           const lines = post.content.split('\n');
           for (let i = 0; i < lines.length; i++) {
