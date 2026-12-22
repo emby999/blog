@@ -7,7 +7,7 @@ const CAT_DESC = {
   '域名邮箱': '自有域名邮箱相关',
   'Substore': 'Substore 订阅转换与管理',
   'Quantumult X': 'Quantumult X 重写与去广告规则',
-  'Egern配置': 'Egern 懒人配置与 DNS 配置（去署名推广）',
+  'Egern配置': 'Egern 懒人配置与 DNS 配置',
   '自维仓库': '自己维护的 GitHub 仓库',
   '自建DoH/DNS': '自建 DoH、DNS 与 GitHub 加速代理'
 };
