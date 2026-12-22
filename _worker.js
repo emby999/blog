@@ -107,9 +107,11 @@ article li{margin:6px 0}
 .post-full-title{font-size:23px;line-height:1.45;margin:0 0 6px;font-weight:800}
 article{font-size:16px;line-height:1.7}
 article p{margin:10px 0}
-.link-row{display:block;max-width:100%;overflow:hidden;padding:10px 14px;margin:8px 0;background:var(--bg);border:1px solid var(--line);border-radius:12px}
-.link-name{display:block;font-weight:700;color:var(--accent);overflow-wrap:anywhere}
-.link-url{display:block;color:var(--muted);font-size:13px;line-height:1.5;text-decoration:none;overflow-wrap:anywhere;word-break:break-all}
+.link-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:10px 0}
+.link-row{display:flex;flex-direction:column;gap:4px;min-width:0;padding:12px 14px;background:transparent;border:1px solid rgba(255,255,255,.35);border-radius:12px}
+.link-name{display:block;font-weight:700;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.link-url{display:block;color:var(--muted);font-size:12px;line-height:1.5;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.copy-btn{align-self:flex-start;background:transparent;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:4px 12px;font-size:12px;cursor:pointer;margin-top:2px}
 .link-url:hover{color:var(--accent);text-decoration:underline}
 body::before{content:'';position:fixed;inset:0;background:url(/bg) center top/cover no-repeat;opacity:1;z-index:-1}
 @media(prefers-color-scheme:dark){body::before{opacity:.6}}
@@ -145,7 +147,26 @@ function layout(title, body, desc, noBg) {
 <link rel="alternate" type="application/rss+xml" title="RSS" href="/rss.xml">
 <style>${CSS}${noBg ? 'body::before{display:none}.admin-item{background:#fffdf9}input,textarea{background:#fffdf9;color:#222;text-shadow:none}@media(prefers-color-scheme:dark){.admin-item,input,textarea{background:#211d1a;color:#eee}}' : ''}</style></head><body><div class="wrap">
 <header class="site"><h1><a href="/">${SITE_NAME}</a></h1><p>${SITE_DESC} <a id="health-badge" href="/health" style="text-decoration:none">健康状态 <span id="health-dot" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#9ca3af;vertical-align:middle"></span></a></p></header><style>@keyframes health-blink{0%,100%{opacity:1}50%{opacity:.25}}#health-dot{animation:health-blink 1.2s infinite}</style><script>fetch("/api/health.json").then(r=>r.json()).then(function(h){var d=document.getElementById("health-dot");if(!d||!h)return;var down=Object.values(h.domains||{}).some(function(s){return s!==200;});d.style.background=h.ok?"#22c55e":(down?"#ef4444":"#f59e0b");d.style.boxShadow="0 0 6px "+d.style.background;}).catch(function(){});</script>
-${body}</div><footer>© ${new Date().getFullYear()} ${SITE_NAME}</footer></body></html>`,
+${body}</div><script>
+(function(){
+  document.querySelectorAll('.link-row').forEach(function(row){
+    var a=row.querySelector('.link-url'); if(!a) return;
+    var btn=document.createElement('button'); btn.className='copy-btn'; btn.textContent='复制地址';
+    btn.onclick=function(){ navigator.clipboard.writeText(a.href).then(function(){ btn.textContent='已复制 ✓'; setTimeout(function(){btn.textContent='复制地址';},1500); }); };
+    row.appendChild(btn);
+  });
+  var rows=[].slice.call(document.querySelectorAll('.link-row'));
+  rows.forEach(function(row){
+    if(row.parentNode.classList.contains('link-grid')) return;
+    var grid=document.createElement('div'); grid.className='link-grid';
+    row.parentNode.insertBefore(grid,row);
+    var cur=row;
+    while(cur && cur.classList && cur.classList.contains('link-row')){
+      var next=cur.nextElementSibling; grid.appendChild(cur); cur=next;
+    }
+  });
+})();
+</script><footer>© ${new Date().getFullYear()} ${SITE_NAME}</footer></body></html>`,
     { headers: { 'Content-Type': 'text/html;charset=utf-8' } });
 }
 function fmtDate(ts) {
