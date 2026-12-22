@@ -505,7 +505,7 @@ export default {
         async function renderBg(){const s=await(await fetch('/api/bg-settings')).json().catch(()=>({mode:'rotate'}));
           document.getElementById('bgMsg').textContent=s.mode==='fixed'?'当前：固定 '+s.id:'当前：自动轮播';
           let html='';for(let i=1;i<=50;i++){const id='bg4k'+String(i).padStart(3,'0');
-            html+='<img src="/img/'+id+'" loading="lazy" onclick="setBgFixed(\''+id+'\')" style="width:100%;height:110px;object-fit:cover;border-radius:10px;cursor:pointer;border:3px solid '+(s.mode==='fixed'&&s.id===id?'#9a3412':'transparent')+'">';}
+            html+='<img src="/img/'+id+'" loading="lazy" data-bgid="'+id+'" onclick="setBgFixed(this.dataset.bgid)" style="width:100%;height:110px;object-fit:cover;border-radius:10px;cursor:pointer;border:3px solid '+(s.mode==='fixed'&&s.id===id?'#9a3412':'transparent')+'">';}
           document.getElementById('bgGrid').innerHTML=html;}
         async function setBgRotate(){await fetch('/api/bg-settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'rotate'})});renderBg();}
         async function setBgFixed(id){await fetch('/api/bg-settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'fixed',id})});renderBg();}
