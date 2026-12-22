@@ -180,7 +180,7 @@ ${body}</div><script>
       fetch('/api/conf-desc?u='+encodeURIComponent(a.href)).then(function(r){return r.text();}).then(function(txt){
         var m=txt.match(/#!desc\s*=\s*(.+)/);
         descEl.textContent=m?m[1].trim():'暂无说明';
-        var tm=txt.match(/\[task_local\]\s*\n([^\n]+)/);
+        var ti=txt.indexOf('[task_local]'); var tm=ti===-1?null:[null,txt.slice(ti+12).trim().split(String.fromCharCode(10))[0]];
         var taskEl=modal.querySelector('#m-task'), taskBtn=modal.querySelector('#m-task-copy');
         if(tm){ taskEl.textContent=tm[1].trim(); modal.querySelector('#m-task-wrap').style.display='block';
           taskBtn.textContent='复制定时任务';
