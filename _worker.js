@@ -133,7 +133,7 @@ function layout(title, body, desc, noBg) {
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✍️</text></svg>">
 <link rel="alternate" type="application/rss+xml" title="RSS" href="/rss.xml">
 <style>${CSS}${noBg ? 'body::before{display:none}.admin-item{background:#fffdf9}input,textarea{background:#fffdf9;color:#222;text-shadow:none}@media(prefers-color-scheme:dark){.admin-item,input,textarea{background:#211d1a;color:#eee}}' : ''}</style></head><body><div class="wrap">
-<header class="site"><h1><a href="/">${SITE_NAME}</a></h1><p>${SITE_DESC} <a id="health-badge" href="/health" style="text-decoration:none"></a></p></header><script>fetch("/api/health.json").then(r=>r.json()).then(h=>{var e=document.getElementById("health-badge");if(e&&h)e.textContent=h.ok?"✅ 全部正常":"⚠️ "+(h.problems||[]).length+" 项问题";}).catch(function(){});</script>
+<header class="site"><h1><a href="/">${SITE_NAME}</a></h1><p>${SITE_DESC} <a id="health-badge" href="/health" style="text-decoration:none">健康状态 <span id="health-dot" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#9ca3af;vertical-align:middle"></span></a></p></header><style>@keyframes health-blink{0%,100%{opacity:1}50%{opacity:.25}}#health-dot{animation:health-blink 1.2s infinite}</style><script>fetch("/api/health.json").then(r=>r.json()).then(function(h){var d=document.getElementById("health-dot");if(!d||!h)return;var down=Object.values(h.domains||{}).some(function(s){return s!==200;});d.style.background=h.ok?"#22c55e":(down?"#ef4444":"#f59e0b");d.style.boxShadow="0 0 6px "+d.style.background;}).catch(function(){});</script>
 ${body}</div><footer>© ${new Date().getFullYear()} ${SITE_NAME} · <a href="/health">健康状态</a></footer></body></html>`,
     { headers: { 'Content-Type': 'text/html;charset=utf-8' } });
 }
@@ -269,14 +269,14 @@ export default {
       const raw = await env.KV.get('health:latest');
       const h = raw ? JSON.parse(raw) : null;
       let body;
-      if (!h) body = '<div class="empty">还没有健康核对报告，明早 08:07 同步后自动生成</div>';
+      if (!h) body = '<p><a href="/">← 返回首页</a></p><div class="empty">还没有健康核对报告，明早 08:07 同步后自动生成</div>';
       else {
         const when = new Date(h.at).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false });
         const forkRows = Object.entries(h.forks || {}).map(([k, v]) =>
           `<div class="link-row"><span class="link-name">${v === 0 ? '✅' : '⚠️'} ${esc(k)}</span><span>${v === 0 ? '最新' : '落后 ' + v}</span></div>`).join('');
         const domRows = Object.entries(h.domains || {}).map(([k, v]) =>
           `<div class="link-row"><span class="link-name">${v === 200 ? '✅' : '❌'} ${esc(k)}</span><span>${v}</span></div>`).join('');
-        body = `<article><h1>${h.ok ? '✅ 全部正常' : '⚠️ 有 ' + (h.problems || []).length + ' 项问题'}</h1>
+        body = `<p><a href="/">← 返回首页</a></p><article><h1>${h.ok ? '✅ 全部正常' : '⚠️ 有 ' + (h.problems || []).length + ' 项问题'}</h1>
         <div class="meta">核对时间 ${esc(when)} · QX 重写 ${h.qxItems ?? '-'} 项</div>
         ${(h.problems || []).length ? '<p><strong>问题：</strong>' + h.problems.map(esc).join('；') + '</p>' : ''}
         <h2>仓库同步</h2>${forkRows}<h2>域名状态</h2>${domRows}</article>`;
