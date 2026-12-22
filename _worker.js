@@ -160,7 +160,7 @@ ${body}</div><script>
     +'<p style="margin:0 0 4px;font-size:13px;color:#78716c">定时任务</p>'
     +'<p id="m-task" style="margin:0 0 8px;font-size:12px;word-break:break-all;background:rgba(0,0,0,.05);border-radius:8px;padding:8px"></p>'
     +'<button id="m-task-copy" style="width:100%;background:#fff;color:#9a3412;border:1px solid #9a3412;border-radius:10px;padding:11px;font-size:15px;cursor:pointer;margin-bottom:14px">复制定时任务</button></div>'
-    +'<button id="m-close" style="width:100%;background:transparent;border:1px solid #d6d3d1;border-radius:10px;padding:11px;font-size:15px;cursor:pointer">关闭</button></div>';
+    +'<button id="m-close" style="width:100%;background:transparent;color:#1c1917;border:1px solid #d6d3d1;border-radius:10px;padding:11px;font-size:15px;cursor:pointer">关闭</button></div>';
   document.body.appendChild(modal);
   modal.addEventListener('click',function(e){ if(e.target===modal) modal.style.display='none'; });
   modal.querySelector('#m-close').onclick=function(){ modal.style.display='none'; };
