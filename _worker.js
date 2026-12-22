@@ -449,11 +449,11 @@ export default {
         function cats(){const seen=[];for(const p of POSTS){const c=p.category||'未分类';if(!seen.includes(c))seen.push(c);}return seen;}
         function renderCats(){const list=cats();
           document.getElementById('catOrder').innerHTML=list.length?list.map((c,i)=>
-          '<div class="admin-item" draggable="true" data-cat="'+c.replace(/"/g,'&quot;')+'"><div style="flex:1"><span class="drag-handle">⠿</span> <strong>'+c.replace(/</g,'&lt;')+'</strong><input style="margin-top:8px" placeholder="分类说明" value="'+(CATDESC[c]||'').replace(/"/g,'&quot;')+'" onchange="saveDesc(\''+c.replace(/'/g,"\\\\'")+'\',this.value)"></div>'+
+          '<div class="admin-item" draggable="true" data-cat="'+c.replace(/"/g,'&quot;')+'"><div style="flex:1"><span class="drag-handle">⠿</span> <strong>'+c.replace(/</g,'&lt;')+'</strong><input style="margin-top:8px" placeholder="分类说明" value="'+(CATDESC[c]||'').replace(/"/g,'&quot;')+'" onchange="saveDesc(this)"></div>'+
           '<div class="row"><button class="ghost" onclick="moveCat('+i+',-1)">↑</button><button class="ghost" onclick="moveCat('+i+',1)">↓</button></div></div>').join('')
           :'<p class="meta">还没有分类</p>';
           bindDrag('catOrder','data-cat',async names=>{await fetch('/api/category-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({names})});});}
-        async function saveDesc(c,v){CATDESC[c]=v;await fetch('/api/category-desc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(CATDESC)});}
+        async function saveDesc(el){const c=el.closest('.admin-item').getAttribute('data-cat');CATDESC[c]=el.value;await fetch('/api/category-desc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(CATDESC)});}
         async function moveCat(i,d){const list=cats();const j=i+d;if(j<0||j>=list.length)return;
           [list[i],list[j]]=[list[j],list[i]];
           await fetch('/api/category-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({names:list})});
