@@ -154,7 +154,7 @@ ${body}</div><script>
     var btn=document.createElement('button'); btn.className='copy-btn'; btn.textContent='复制';
     btn.onclick=function(){ navigator.clipboard.writeText(a.href).then(function(){ btn.textContent='已复制 ✓'; setTimeout(function(){btn.textContent='复制';},1500); }); };
     var name=row.querySelector('.link-name');
-    if(name){ name.style.display='flex'; name.style.justifyContent='space-between'; name.style.alignItems='center'; name.style.gap='6px'; name.appendChild(btn); } else row.appendChild(btn);
+    if(name){ name.style.display='flex'; name.style.alignItems='center'; name.style.gap='6px'; name.appendChild(btn); } else row.appendChild(btn);
   });
   var rows=[].slice.call(document.querySelectorAll('.link-row'));
   rows.forEach(function(row){
