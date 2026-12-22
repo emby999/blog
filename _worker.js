@@ -91,6 +91,7 @@ a{color:var(--accent)}footer{color:var(--muted);font-size:13px;text-align:center
 .cat-item:hover{border-color:var(--accent)}
 .cat-name{font-size:15px;font-weight:600;color:var(--text);line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .cat-count{color:var(--muted);font-size:12px;white-space:nowrap;flex-shrink:0}
+.cat-desc{color:var(--muted);font-size:12px;line-height:1.45;overflow-wrap:anywhere}
 .drag-handle{cursor:grab;color:var(--muted);margin-right:4px;user-select:none}
 .admin-item.dragging{opacity:.45;border-color:var(--accent)}
 .admin-item[draggable=true]{cursor:grab}
@@ -119,7 +120,7 @@ header.site h1,header.site p{text-shadow:0 1px 8px rgba(255,255,255,.65)}
 @media(prefers-color-scheme:dark){header.site h1,header.site p{text-shadow:0 1px 8px rgba(0,0,0,.7)}}
 .search input,.post-full,.post-card{border:1px solid rgba(255,255,255,.35);box-shadow:none}
 @media(prefers-color-scheme:dark){.search input,.post-full,.post-card{border-color:rgba(255,255,255,0)}}
-.cat-name,.cat-count,.search input{color:#111;text-shadow:0 0 6px rgba(255,255,255,.9),0 1px 3px rgba(255,255,255,.9)}
+.cat-name,.cat-count,.cat-desc,.search input{color:#111;text-shadow:0 0 6px rgba(255,255,255,.9),0 1px 3px rgba(255,255,255,.9)}
 .search input::placeholder{color:rgba(0,0,0,.55)}
 header.site h1{color:#111;text-shadow:0 0 8px rgba(255,255,255,.85)}
 header.site p{color:#222;text-shadow:0 0 6px rgba(255,255,255,.85)}
@@ -556,7 +557,7 @@ export default {
       });
       const body = searchBox('') + (cats.length ? '<div class="cat-grid">' + cats.map(([name, n]) => `
         <a class="cat-item" href="/category/${encodeURIComponent(name)}">
-          <span class="cat-name">${pinnedCats.has(name) ? '📌 ' : ''}${esc(name)}</span>${CAT_DESC[name] ? '<span class="cat-count">' + esc(CAT_DESC[name]) + '</span>' : ''}<span class="cat-count">${n} 篇${itemCounts[name] !== undefined ? ' · ' + itemCounts[name] + ' 项' : ''} · 👁 ${catViewMap[name] || 0} →</span></a>`).join('') + '</div>'
+          <span class="cat-name">${pinnedCats.has(name) ? '📌 ' : ''}${esc(name)}</span>${CAT_DESC[name] ? '<span class="cat-desc">' + esc(CAT_DESC[name]) + '</span>' : ''}<span class="cat-count">${n} 篇${itemCounts[name] !== undefined ? ' · ' + itemCounts[name] + ' 项' : ''} · 👁 ${catViewMap[name] || 0} →</span></a>`).join('') + '</div>'
         : '<div class="empty">还没有文章，去 <a href="/admin">后台</a> 写第一篇吧</div>');
       return layout(SITE_NAME, body);
     }
