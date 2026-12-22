@@ -111,7 +111,7 @@ article p{margin:10px 0}
 .link-row{display:flex;flex-direction:column;gap:4px;min-width:0;padding:12px 14px;background:transparent;border:1px solid rgba(255,255,255,.35);border-radius:12px}
 .link-name{display:block;font-weight:700;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .link-url{display:block;color:var(--muted);font-size:12px;line-height:1.5;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.copy-btn{align-self:flex-start;background:transparent;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:4px 12px;font-size:12px;cursor:pointer;margin-top:2px}
+.copy-btn{flex-shrink:0;background:transparent;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:4px 12px;font-size:12px;cursor:pointer;margin-top:2px}
 .link-url:hover{color:var(--accent);text-decoration:underline}
 body::before{content:'';position:fixed;inset:0;background:url(/bg) center top/cover no-repeat;opacity:1;z-index:-1}
 @media(prefers-color-scheme:dark){body::before{opacity:.6}}
@@ -151,9 +151,10 @@ ${body}</div><script>
 (function(){
   document.querySelectorAll('.link-row').forEach(function(row){
     var a=row.querySelector('.link-url'); if(!a) return;
-    var btn=document.createElement('button'); btn.className='copy-btn'; btn.textContent='复制地址';
-    btn.onclick=function(){ navigator.clipboard.writeText(a.href).then(function(){ btn.textContent='已复制 ✓'; setTimeout(function(){btn.textContent='复制地址';},1500); }); };
-    row.appendChild(btn);
+    var btn=document.createElement('button'); btn.className='copy-btn'; btn.textContent='复制';
+    btn.onclick=function(){ navigator.clipboard.writeText(a.href).then(function(){ btn.textContent='已复制 ✓'; setTimeout(function(){btn.textContent='复制';},1500); }); };
+    var name=row.querySelector('.link-name');
+    if(name){ name.style.display='flex'; name.style.justifyContent='space-between'; name.style.alignItems='center'; name.style.gap='6px'; name.appendChild(btn); } else row.appendChild(btn);
   });
   var rows=[].slice.call(document.querySelectorAll('.link-row'));
   rows.forEach(function(row){
