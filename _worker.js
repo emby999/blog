@@ -111,7 +111,7 @@ article p{margin:10px 0}
 .link-row{display:flex;flex-direction:column;gap:4px;min-width:0;padding:12px 14px;background:transparent;border:1px solid rgba(255,255,255,.35);border-radius:12px}
 .link-name{display:block;font-weight:700;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .link-url{display:block;color:var(--muted);font-size:12px;line-height:1.5;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.copy-btn{flex-shrink:0;background:transparent;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:4px 12px;font-size:12px;cursor:pointer;margin-top:2px}
+.item-copy-btn{position:static;flex-shrink:0;background:transparent;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:2px 10px;font-size:12px;font-weight:400;cursor:pointer}
 .link-url:hover{color:var(--accent);text-decoration:underline}
 body::before{content:'';position:fixed;inset:0;background:url(/bg) center top/cover no-repeat;opacity:1;z-index:-1}
 @media(prefers-color-scheme:dark){body::before{opacity:.6}}
@@ -151,7 +151,7 @@ ${body}</div><script>
 (function(){
   document.querySelectorAll('.link-row').forEach(function(row){
     var a=row.querySelector('.link-url'); if(!a) return;
-    var btn=document.createElement('button'); btn.className='copy-btn'; btn.textContent='复制';
+    var btn=document.createElement('button'); btn.className='item-copy-btn'; btn.textContent='复制';
     btn.onclick=function(){ navigator.clipboard.writeText(a.href).then(function(){ btn.textContent='已复制 ✓'; setTimeout(function(){btn.textContent='复制';},1500); }); };
     var name=row.querySelector('.link-name');
     if(name){
