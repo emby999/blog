@@ -172,7 +172,7 @@ ${body}</div><script>
       var copyBtn=modal.querySelector('#m-copy'); copyBtn.textContent='复制地址';
       copyBtn.onclick=function(){ navigator.clipboard.writeText(a.href).then(function(){ copyBtn.textContent='已复制 ✓'; }); };
       modal.style.display='flex';
-      fetch(a.href).then(function(r){return r.text();}).then(function(txt){
+      fetch('/api/conf-desc?u='+encodeURIComponent(a.href)).then(function(r){return r.text();}).then(function(txt){
         var m=txt.match(/#!desc\s*=\s*(.+)/);
         descEl.textContent=m?m[1].trim():'暂无说明';
       }).catch(function(){ descEl.textContent='暂无说明'; });
@@ -319,6 +319,16 @@ export default {
       return new Response(JSON.stringify({ exported_at: new Date().toISOString(), posts }, null, 2), {
         headers: { 'Content-Type': 'application/json;charset=utf-8',
                    'Content-Disposition': 'attachment; filename="blog-backup.json"' } });
+    }
+    if (path === '/api/conf-desc') {
+      const u = url.searchParams.get('u') || '';
+      if (!/^https:\/\/(quantumultx\.x77\.kdns\.fr|raw\.githubusercontent\.com)\//.test(u))
+        return new Response('', { status: 400 });
+      try {
+        const r = await fetch(u);
+        const txt = (await r.text()).slice(0, 4000);
+        return new Response(txt, { headers: { 'Content-Type': 'text/plain;charset=utf-8' } });
+      } catch (e) { return new Response('', { status: 502 }); }
     }
     if (path === '/api/health.json') {
       const raw = await env.KV.get('health:latest');
