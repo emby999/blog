@@ -148,18 +148,35 @@ function layout(title, body, desc, noBg) {
 <header class="site"><h1><a href="/">${SITE_NAME}</a></h1><p>${SITE_DESC} <a id="health-badge" href="/health" style="text-decoration:none">健康状态 <span id="health-dot" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#9ca3af;vertical-align:middle"></span></a></p></header><style>@keyframes health-blink{0%,100%{opacity:1}50%{opacity:.25}}#health-dot{animation:health-blink 1.2s infinite}</style><script>fetch("/api/health.json").then(r=>r.json()).then(function(h){var d=document.getElementById("health-dot");if(!d||!h)return;var down=Object.values(h.domains||{}).some(function(s){return s!==200;});d.style.background=h.ok?"#22c55e":(down?"#ef4444":"#f59e0b");d.style.boxShadow="0 0 6px "+d.style.background;}).catch(function(){});</script>
 ${body}</div><script>
 (function(){
+  var modal=document.createElement('div');
+  modal.style.cssText='display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:99;align-items:center;justify-content:center;padding:20px';
+  modal.innerHTML='<div style="background:rgba(255,255,255,.92);backdrop-filter:blur(16px);border-radius:16px;padding:22px;max-width:440px;width:100%;color:#1c1917">'
+    +'<h3 id="m-name" style="margin:0 0 8px;font-size:19px"></h3>'
+    +'<p id="m-desc" style="margin:0 0 12px;color:#57534e;font-size:14px;line-height:1.6"></p>'
+    +'<p id="m-url" style="margin:0 0 16px;font-size:13px;word-break:break-all;color:#78716c"></p>'
+    +'<div style="display:flex;gap:10px"><button id="m-copy" style="flex:1;background:#9a3412;color:#fff;border:0;border-radius:10px;padding:11px;font-size:15px;cursor:pointer">复制地址</button>'
+    +'<button id="m-close" style="flex:1;background:transparent;border:1px solid #d6d3d1;border-radius:10px;padding:11px;font-size:15px;cursor:pointer">关闭</button></div></div>';
+  document.body.appendChild(modal);
+  modal.addEventListener('click',function(e){ if(e.target===modal) modal.style.display='none'; });
+  modal.querySelector('#m-close').onclick=function(){ modal.style.display='none'; };
   document.querySelectorAll('.link-row').forEach(function(row){
     var a=row.querySelector('.link-url'); if(!a) return;
-    var btn=document.createElement('button'); btn.className='item-copy-btn'; btn.textContent='复制';
-    btn.onclick=function(){ navigator.clipboard.writeText(a.href).then(function(){ btn.textContent='已复制 ✓'; setTimeout(function(){btn.textContent='复制';},1500); }); };
-    var name=row.querySelector('.link-name');
-    if(name){
-      var label=document.createElement('span');
-      label.textContent=name.textContent;
-      label.style.cssText='white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0';
-      name.textContent=''; name.appendChild(label); name.appendChild(btn);
-      name.style.display='flex'; name.style.alignItems='center'; name.style.gap='6px'; name.style.overflow='visible';
-    } else row.appendChild(btn);
+    var nameEl=row.querySelector('.link-name');
+    var fullName=nameEl?nameEl.textContent.trim():a.textContent.trim();
+    row.style.cursor='pointer';
+    row.addEventListener('click',function(e){
+      e.preventDefault();
+      modal.querySelector('#m-name').textContent=fullName;
+      modal.querySelector('#m-url').textContent=a.href;
+      var descEl=modal.querySelector('#m-desc'); descEl.textContent='加载说明中…';
+      var copyBtn=modal.querySelector('#m-copy'); copyBtn.textContent='复制地址';
+      copyBtn.onclick=function(){ navigator.clipboard.writeText(a.href).then(function(){ copyBtn.textContent='已复制 ✓'; }); };
+      modal.style.display='flex';
+      fetch(a.href).then(function(r){return r.text();}).then(function(txt){
+        var m=txt.match(/#!desc\s*=\s*(.+)/);
+        descEl.textContent=m?m[1].trim():'暂无说明';
+      }).catch(function(){ descEl.textContent='暂无说明'; });
+    });
   });
   var rows=[].slice.call(document.querySelectorAll('.link-row'));
   rows.forEach(function(row){
