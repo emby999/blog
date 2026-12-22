@@ -134,7 +134,7 @@ function layout(title, body, desc, noBg) {
 <link rel="alternate" type="application/rss+xml" title="RSS" href="/rss.xml">
 <style>${CSS}${noBg ? 'body::before{display:none}.admin-item{background:#fffdf9}input,textarea{background:#fffdf9;color:#222;text-shadow:none}@media(prefers-color-scheme:dark){.admin-item,input,textarea{background:#211d1a;color:#eee}}' : ''}</style></head><body><div class="wrap">
 <header class="site"><h1><a href="/">${SITE_NAME}</a></h1><p>${SITE_DESC}</p></header>
-${body}</div><footer>© ${new Date().getFullYear()} ${SITE_NAME}</footer></body></html>`,
+${body}</div><footer>© ${new Date().getFullYear()} ${SITE_NAME} · <a href="/health">健康状态</a></footer></body></html>`,
     { headers: { 'Content-Type': 'text/html;charset=utf-8' } });
 }
 function fmtDate(ts) {
@@ -260,6 +260,24 @@ export default {
       return new Response(JSON.stringify({ exported_at: new Date().toISOString(), posts }, null, 2), {
         headers: { 'Content-Type': 'application/json;charset=utf-8',
                    'Content-Disposition': 'attachment; filename="blog-backup.json"' } });
+    }
+    if (path === '/health') {
+      const raw = await env.KV.get('health:latest');
+      const h = raw ? JSON.parse(raw) : null;
+      let body;
+      if (!h) body = '<div class="empty">还没有健康核对报告，明早 08:07 同步后自动生成</div>';
+      else {
+        const when = new Date(h.at).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false });
+        const forkRows = Object.entries(h.forks || {}).map(([k, v]) =>
+          `<div class="link-row"><span class="link-name">${v === 0 ? '✅' : '⚠️'} ${esc(k)}</span><span>${v === 0 ? '最新' : '落后 ' + v}</span></div>`).join('');
+        const domRows = Object.entries(h.domains || {}).map(([k, v]) =>
+          `<div class="link-row"><span class="link-name">${v === 200 ? '✅' : '❌'} ${esc(k)}</span><span>${v}</span></div>`).join('');
+        body = `<article><h1>${h.ok ? '✅ 全部正常' : '⚠️ 有 ' + (h.problems || []).length + ' 项问题'}</h1>
+        <div class="meta">核对时间 ${esc(when)} · QX 重写 ${h.qxItems ?? '-'} 项</div>
+        ${(h.problems || []).length ? '<p><strong>问题：</strong>' + h.problems.map(esc).join('；') + '</p>' : ''}
+        <h2>仓库同步</h2>${forkRows}<h2>域名状态</h2>${domRows}</article>`;
+      }
+      return layout('健康状态 · ' + SITE_NAME, body, '自托管项目健康核对');
     }
     if (path === '/rss.xml') {
       const index = (await getIndex(env)).filter(p => p.status !== 'draft');
