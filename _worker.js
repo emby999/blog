@@ -153,8 +153,10 @@ ${body}</div><script>
   modal.innerHTML='<div style="background:rgba(255,255,255,.92);backdrop-filter:blur(16px);border-radius:16px;padding:22px;max-width:440px;width:100%;color:#1c1917">'
     +'<h3 id="m-name" style="margin:0 0 8px;font-size:19px"></h3>'
     +'<p id="m-desc" style="margin:0 0 12px;color:#57534e;font-size:14px;line-height:1.6"></p>'
-    +'<p id="m-url" style="margin:0 0 16px;font-size:13px;word-break:break-all;color:#78716c"></p>'
+    +'<p id="m-url" style="margin:0 0 12px;font-size:13px;word-break:break-all;color:#78716c"></p>'
+    +'<p id="m-task" style="display:none;margin:0 0 16px;font-size:12px;word-break:break-all;background:rgba(0,0,0,.05);border-radius:8px;padding:8px"></p>'
     +'<div style="display:flex;gap:10px"><button id="m-copy" style="flex:1;background:#9a3412;color:#fff;border:0;border-radius:10px;padding:11px;font-size:15px;cursor:pointer">复制地址</button>'
+    +'<button id="m-task-copy" style="display:none;flex:1;background:#fff;color:#9a3412;border:1px solid #9a3412;border-radius:10px;padding:11px;font-size:15px;cursor:pointer">复制定时任务</button>'
     +'<button id="m-close" style="flex:1;background:transparent;border:1px solid #d6d3d1;border-radius:10px;padding:11px;font-size:15px;cursor:pointer">关闭</button></div></div>';
   document.body.appendChild(modal);
   modal.addEventListener('click',function(e){ if(e.target===modal) modal.style.display='none'; });
@@ -175,6 +177,12 @@ ${body}</div><script>
       fetch('/api/conf-desc?u='+encodeURIComponent(a.href)).then(function(r){return r.text();}).then(function(txt){
         var m=txt.match(/#!desc\s*=\s*(.+)/);
         descEl.textContent=m?m[1].trim():'暂无说明';
+        var tm=txt.match(/\[task_local\]\s*\n([^\n]+)/);
+        var taskEl=modal.querySelector('#m-task'), taskBtn=modal.querySelector('#m-task-copy');
+        if(tm){ taskEl.textContent='定时任务：'+tm[1].trim(); taskEl.style.display='block';
+          taskBtn.style.display='block'; taskBtn.textContent='复制定时任务';
+          taskBtn.onclick=function(){ navigator.clipboard.writeText(tm[1].trim()).then(function(){ taskBtn.textContent='已复制 ✓'; }); };
+        } else { taskEl.style.display='none'; taskBtn.style.display='none'; }
       }).catch(function(){ descEl.textContent='暂无说明'; });
     });
   });
@@ -333,7 +341,7 @@ export default {
         return new Response('', { status: 400 });
       try {
         const r = await fetch(u);
-        const txt = (await r.text()).slice(0, 4000);
+        const txt = (await r.text()).slice(0, 30000);
         return new Response(txt, { headers: { 'Content-Type': 'text/plain;charset=utf-8' } });
       } catch (e) { return new Response('', { status: 502 }); }
     }
