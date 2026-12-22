@@ -109,9 +109,9 @@ article{font-size:16px;line-height:1.7}
 article p{margin:10px 0}
 .link-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:10px 0}
 .link-row{display:flex;flex-direction:column;gap:4px;min-width:0;padding:12px 14px;background:transparent;border:1px solid rgba(255,255,255,.35);border-radius:12px}
-.link-name{display:block;font-weight:700;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.link-name{display:block;font-size:14px;font-weight:700;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .link-url{display:block;color:var(--muted);font-size:12px;line-height:1.5;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.item-copy-btn{position:static;flex-shrink:0;background:transparent;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:2px 10px;font-size:12px;font-weight:400;cursor:pointer}
+.item-copy-btn{position:static;flex-shrink:0;background:transparent;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:1px 7px;font-size:11px;font-weight:400;cursor:pointer}
 .link-url:hover{color:var(--accent);text-decoration:underline}
 body::before{content:'';position:fixed;inset:0;background:url(/bg) center top/cover no-repeat;opacity:1;z-index:-1}
 @media(prefers-color-scheme:dark){body::before{opacity:.6}}
