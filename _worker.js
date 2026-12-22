@@ -292,8 +292,9 @@ function postCard(p) {
     <a class="read-more" href="/post/${p.id}">阅读全文 →</a></div>`;
 }
 function searchBox(q) {
-  return `<form action="/search" method="get" style="margin:4px 0 22px">
-    <input name="q" value="${esc(q)}" placeholder="搜索文章…" autocomplete="off"></form>`;
+  return `<form action="/search" method="get" style="margin:4px 0 22px;display:flex;gap:8px">
+    <input name="q" value="${esc(q)}" placeholder="搜索文章…" autocomplete="off" style="flex:1">
+    <button type="submit" aria-label="搜索" style="background:rgba(255,255,255,.55);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:12px;padding:0 18px;font-size:18px;cursor:pointer">🔍</button></form>`;
 }
 
 export default {
