@@ -192,7 +192,7 @@ ${body}</div><script>
   var wantItem=new URLSearchParams(location.search).get('item');
   if(wantItem){ document.querySelectorAll('.link-row').forEach(function(row){
     var n=row.querySelector('.link-name');
-    if(n && n.textContent.replace(/^\(\d+\)\s*/,'').trim()===wantItem){
+    var nm=n?n.textContent.trim():''; if(nm.charAt(0)==='(') nm=nm.slice(nm.indexOf(')')+1).trim(); if(n && nm===wantItem){
       row.scrollIntoView({block:'center'}); setTimeout(function(){ row.click(); },400);
     } }); }
   var rows=[].slice.call(document.querySelectorAll('.link-row'));
