@@ -189,6 +189,12 @@ ${body}</div><script>
       }).catch(function(){ descEl.textContent='暂无说明'; });
     });
   });
+  var wantItem=new URLSearchParams(location.search).get('item');
+  if(wantItem){ document.querySelectorAll('.link-row').forEach(function(row){
+    var n=row.querySelector('.link-name');
+    if(n && n.textContent.replace(/^\(\d+\)\s*/,'').trim()===wantItem){
+      row.scrollIntoView({block:'center'}); setTimeout(function(){ row.click(); },400);
+    } }); }
   var rows=[].slice.call(document.querySelectorAll('.link-row'));
   rows.forEach(function(row){
     if(row.parentNode.classList.contains('link-grid')) return;
@@ -642,9 +648,31 @@ export default {
     if (path === '/search') {
       const q = (url.searchParams.get('q') || '').trim().toLowerCase();
       const index = await getIndex(env);
-      const hits = q ? index.filter(p => p.status !== 'draft').filter(p => (p.title + ' ' + (p.category || '') + ' ' + (p.excerpt || '')).toLowerCase().includes(q)) : [];
-      const body = searchBox(q) + (hits.length ? hits.map(postCard).join('')
-        : `<div class="empty">没找到「${esc(q)}」相关的内容</div>`);
+      let itemHits = [];
+      if (q) {
+        for (const p of index.filter(p => p.status !== 'draft')) {
+          const post = await getPost(env, p.id);
+          if (!post) continue;
+          const lines = post.content.split('\n');
+          for (let i = 0; i < lines.length; i++) {
+            const m = lines[i].trim().match(/^\*\*(?:\(\d+\)\s*)?(.+)\*\*$/);
+            if (m && m[1].toLowerCase().includes(q)) {
+              const urlLine = (lines[i + 1] || '').trim();
+              itemHits.push({ name: m[1], category: p.category || '未分类', url: urlLine });
+            }
+          }
+        }
+      }
+      const postHits = q ? index.filter(p => p.status !== 'draft').filter(p => (p.title + ' ' + (p.category || '')).toLowerCase().includes(q)) : [];
+      const itemCards = itemHits.map(h =>
+        '<a class="cat-card" href="/category/' + encodeURIComponent(h.category) + '?item=' + encodeURIComponent(h.name) + '">'
+        + '<span class="cat-name">' + esc(h.name) + '</span>'
+        + '<span class="cat-desc">' + esc(h.category) + '</span>'
+        + '<span class="cat-count">' + esc(h.url) + '</span></a>').join('');
+      const body = searchBox(q)
+        + (itemHits.length ? '<div class="cat-grid">' + itemCards + '</div>' : '')
+        + (postHits.length ? postHits.map(postCard).join('') : '')
+        + (!itemHits.length && !postHits.length ? `<div class="empty">没找到「${esc(q)}」相关的内容</div>` : '');
       return layout('搜索 · ' + SITE_NAME, body);
     }
 
