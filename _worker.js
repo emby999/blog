@@ -310,7 +310,7 @@ export default {
       else {
         const when = new Date(h.at).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false });
         const card = (name, ok, bad, label) =>
-          `<div style="border:1px solid ${bad ? '#ef4444' : ok ? 'var(--line)' : '#f59e0b'};border-radius:12px;padding:12px 14px;background:var(--card)">
+          `<div style="border:1px solid ${bad ? '#ef4444' : ok ? 'var(--line)' : '#f59e0b'};border-radius:12px;padding:12px 14px;background:rgba(255,255,255,.55);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4)">
             <div style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${bad ? '#ef4444' : ok ? '#22c55e' : '#f59e0b'};margin-right:6px"></span>${esc(name)}</div>
             <div style="color:var(--muted);font-size:13px;margin-top:4px">${esc(label)}</div></div>`;
         const grid = cards => `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:10px 0 22px">${cards}</div>`;
