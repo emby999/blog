@@ -9,7 +9,7 @@ const CAT_DESC = {
   'Quantumult X': 'Quantumult X 重写与去广告规则',
   'Egern配置': 'Egern 懒人配置与 DNS 配置',
   '自维仓库': '自己维护的 GitHub 仓库',
-  '自建DoH/DNS': '自建 DoH、DNS 与 GitHub 加速代理'
+  '自建DoH/DNS': '自建 DoH 与 DNS'
 };
 
 
