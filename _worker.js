@@ -1,6 +1,17 @@
 // 个人博客：文章存 KV，/admin 网页后台写作发布
 const SITE_NAME = '小七的小破站';
 const SITE_DESC = '记录技术与生活';
+const CAT_DESC = {
+  'CF优选订阅': 'Cloudflare 优选 IP 订阅与 Telegram 代理',
+  'Clash整配': 'Clash 完整配置，含 CF 三订阅',
+  '域名邮箱': '自有域名邮箱相关',
+  'Substore': 'Substore 订阅转换与管理',
+  'Quantumult X': 'Quantumult X 重写与去广告规则',
+  'Egern配置': 'Egern 懒人配置与 DNS 配置（去署名推广）',
+  '自维仓库': '自己维护的 GitHub 仓库',
+  '自建DoH/DNS': '自建 DoH、DNS 与 GitHub 加速代理'
+};
+
 
 async function sha256(text) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
@@ -507,6 +518,7 @@ export default {
       }
       const body = `<p class="meta"><a href="/">← 全部分类</a></p><h2 style="font-size:26px;margin:6px 0 4px">${esc(name)}</h2>`
         + `<p class="meta">共 ${posts.length} 篇 · 👁 ${catViews} 次查看</p>`
+        + (CAT_DESC[name] ? `<p>${esc(CAT_DESC[name])}</p>` : '')
         + (fullPosts.length ? fullPosts.map(post => `
           <article class="post-full"><h2 class="post-full-title">${post.pinned ? '📌 ' : ''}${esc(post.title)}</h2>
           <p class="meta">${fmtDate(post.created)}</p>
@@ -544,7 +556,7 @@ export default {
       });
       const body = searchBox('') + (cats.length ? '<div class="cat-grid">' + cats.map(([name, n]) => `
         <a class="cat-item" href="/category/${encodeURIComponent(name)}">
-          <span class="cat-name">${pinnedCats.has(name) ? '📌 ' : ''}${esc(name)}</span><span class="cat-count">${n} 篇${itemCounts[name] !== undefined ? ' · ' + itemCounts[name] + ' 项' : ''} · 👁 ${catViewMap[name] || 0} →</span></a>`).join('') + '</div>'
+          <span class="cat-name">${pinnedCats.has(name) ? '📌 ' : ''}${esc(name)}</span>${CAT_DESC[name] ? '<span class="cat-count">' + esc(CAT_DESC[name]) + '</span>' : ''}<span class="cat-count">${n} 篇${itemCounts[name] !== undefined ? ' · ' + itemCounts[name] + ' 项' : ''} · 👁 ${catViewMap[name] || 0} →</span></a>`).join('') + '</div>'
         : '<div class="empty">还没有文章，去 <a href="/admin">后台</a> 写第一篇吧</div>');
       return layout(SITE_NAME, body);
     }
