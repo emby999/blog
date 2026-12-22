@@ -234,6 +234,10 @@ function renderMarkdown(md) {
 }
 
 
+async function getCatDesc(env) {
+  const raw = await env.KV.get('categories:desc');
+  return Object.assign({}, CAT_DESC, raw ? JSON.parse(raw) : {});
+}
 async function prevNext(env, post) {
   const index = (await getIndex(env)).filter(p => p.status !== 'draft' && (p.category || '未分类') === (post.category || '未分类'));
   const i = index.findIndex(p => p.id === post.id);
@@ -355,6 +359,17 @@ export default {
       await env.KV.put('categories:order', JSON.stringify(names));
       return json({ ok: true });
     }
+    if (path === '/api/category-desc' && request.method === 'GET') {
+      if (!await isAuthed(request, env)) return json({ error: '未登录' }, 401);
+      return json(await getCatDesc(env));
+    }
+    if (path === '/api/category-desc' && request.method === 'POST') {
+      if (!await isAuthed(request, env)) return json({ error: '未登录' }, 401);
+      const desc = await request.json().catch(() => null);
+      if (!desc || typeof desc !== 'object') return json({ error: '参数错误' }, 400);
+      await env.KV.put('categories:desc', JSON.stringify(desc));
+      return json({ ok: true });
+    }
     if (path.startsWith('/api/posts')) {
       if (!await isAuthed(request, env)) return json({ error: '未登录' }, 401);
       const index = await getIndex(env);
@@ -424,20 +439,21 @@ export default {
         <textarea id="content" placeholder="开始写吧…"></textarea></div>
         <div class="row"><label class="check"><input type="checkbox" id="pinned" style="width:auto"> 置顶</label></div>
         <div class="row"><button onclick="publish('published')">发布</button><button class="ghost" onclick="publish('draft')">存草稿</button><a href="/api/export"><button type="button" class="ghost">备份导出</button></a><span id="msg" class="meta"></span></div>
-        <h3 style="margin-top:40px">分类排序</h3><p class="meta">拖动分类调整首页顺序（手机可用 ↑↓）</p><div id="catOrder"></div>
+        <h3 style="margin-top:40px">分类排序</h3><p class="meta">拖动分类调整首页顺序（手机可用 ↑↓）；说明框改完点别处自动保存</p><div id="catOrder"></div>
         <h3 style="margin-top:32px">已发布</h3><p class="meta">拖动文章调整顺序（手机可用 ↑↓）</p><div id="list"></div>
         <script>
-        let POSTS=[];
-        async function load(){POSTS=await(await fetch('/api/posts')).json();
+        let POSTS=[];let CATDESC={};
+        async function load(){POSTS=await(await fetch('/api/posts')).json();CATDESC=await(await fetch('/api/category-desc')).json().catch(()=>({}));
           document.getElementById('catList').innerHTML=[...new Set(POSTS.map(p=>p.category).filter(Boolean))].map(c=>'<option value="'+c.replace(/"/g,'&quot;')+'">').join('');
           renderCats();renderPosts();}
         function cats(){const seen=[];for(const p of POSTS){const c=p.category||'未分类';if(!seen.includes(c))seen.push(c);}return seen;}
         function renderCats(){const list=cats();
           document.getElementById('catOrder').innerHTML=list.length?list.map((c,i)=>
-          '<div class="admin-item" draggable="true" data-cat="'+c.replace(/"/g,'&quot;')+'"><div><span class="drag-handle">⠿</span> <strong>'+c.replace(/</g,'&lt;')+'</strong></div>'+
+          '<div class="admin-item" draggable="true" data-cat="'+c.replace(/"/g,'&quot;')+'"><div style="flex:1"><span class="drag-handle">⠿</span> <strong>'+c.replace(/</g,'&lt;')+'</strong><input style="margin-top:8px" placeholder="分类说明" value="'+(CATDESC[c]||'').replace(/"/g,'&quot;')+'" onchange="saveDesc(\''+c.replace(/'/g,"\\\\'")+'\',this.value)"></div>'+
           '<div class="row"><button class="ghost" onclick="moveCat('+i+',-1)">↑</button><button class="ghost" onclick="moveCat('+i+',1)">↓</button></div></div>').join('')
           :'<p class="meta">还没有分类</p>';
           bindDrag('catOrder','data-cat',async names=>{await fetch('/api/category-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({names})});});}
+        async function saveDesc(c,v){CATDESC[c]=v;await fetch('/api/category-desc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(CATDESC)});}
         async function moveCat(i,d){const list=cats();const j=i+d;if(j<0||j>=list.length)return;
           [list[i],list[j]]=[list[j],list[i]];
           await fetch('/api/category-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({names:list})});
@@ -541,7 +557,7 @@ export default {
       }
       const body = `<p class="meta"><a href="/">← 全部分类</a></p><h2 style="font-size:26px;margin:6px 0 4px">${esc(name)}</h2>`
         + `<p class="meta">共 ${posts.length} 篇 · 👁 ${catViews} 次查看</p>`
-        + (CAT_DESC[name] ? `<p>${esc(CAT_DESC[name])}</p>` : '')
+        + ((await getCatDesc(env))[name] ? `<p>${esc((await getCatDesc(env))[name])}</p>` : '')
         + (fullPosts.length ? fullPosts.map(post => `
           <article class="post-full"><h2 class="post-full-title">${post.pinned ? '📌 ' : ''}${esc(post.title)}</h2>
           <p class="meta">${fmtDate(post.created)}</p>
@@ -577,9 +593,10 @@ export default {
         if (ia !== -1 || ib !== -1) return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
         return b[1] - a[1];
       });
+      const catDesc = await getCatDesc(env);
       const body = searchBox('') + (cats.length ? '<div class="cat-grid">' + cats.map(([name, n]) => `
         <a class="cat-item" href="/category/${encodeURIComponent(name)}">
-          <span class="cat-name">${pinnedCats.has(name) ? '📌 ' : ''}${esc(name)}</span>${CAT_DESC[name] ? '<span class="cat-desc">' + esc(CAT_DESC[name]) + '</span>' : ''}<span class="cat-count">${n} 篇${itemCounts[name] !== undefined ? ' · ' + itemCounts[name] + ' 项' : ''} · 👁 ${catViewMap[name] || 0} →</span></a>`).join('') + '</div>'
+          <span class="cat-name">${pinnedCats.has(name) ? '📌 ' : ''}${esc(name)}</span>${catDesc[name] ? '<span class="cat-desc">' + esc(catDesc[name]) + '</span>' : ''}<span class="cat-count">${n} 篇${itemCounts[name] !== undefined ? ' · ' + itemCounts[name] + ' 项' : ''} · 👁 ${catViewMap[name] || 0} →</span></a>`).join('') + '</div>'
         : '<div class="empty">还没有文章，去 <a href="/admin">后台</a> 写第一篇吧</div>');
       return layout(SITE_NAME, body);
     }
