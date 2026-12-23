@@ -154,7 +154,7 @@ ${body}</div><script>
     +'<h3 id="m-name" style="margin:0 0 8px;font-size:19px"></h3>'
     +'<p id="m-desc" style="margin:0 0 14px;color:#57534e;font-size:14px;line-height:1.6"></p>'
     +'<p id="m-url-label" style="margin:0 0 4px;font-size:13px;color:#78716c">地址</p>'
-    +'<p id="m-url" style="margin:0 0 8px;font-size:13px;word-break:break-all"></p>'
+    +'<p style="margin:0 0 8px;font-size:13px;word-break:break-all"><a id="m-url" href="#" target="_blank" rel="noopener" style="color:#9a3412;text-decoration:underline"></a></p>'
     +'<button id="m-copy" style="width:100%;background:#9a3412;color:#fff;border:0;border-radius:10px;padding:11px;font-size:15px;cursor:pointer;margin-bottom:14px">复制重写地址</button>'
     +'<div id="m-task-wrap" style="display:none">'
     +'<p style="margin:0 0 4px;font-size:13px;color:#78716c">定时任务</p>'
@@ -172,7 +172,7 @@ ${body}</div><script>
     row.addEventListener('click',function(e){
       e.preventDefault();
       modal.querySelector('#m-name').textContent=fullName;
-      modal.querySelector('#m-url').textContent=a.href;
+      var mu=modal.querySelector('#m-url'); mu.textContent=a.href; mu.href=a.href;
       var descEl=modal.querySelector('#m-desc'); descEl.textContent='加载说明中…';
       var copyBtn=modal.querySelector('#m-copy'); var u=a.href.toLowerCase(); var kind='链接'; if(u.indexOf('.list')>-1)kind='分流规则'; else if(u.indexOf('.yaml')>-1||u.indexOf('.yml')>-1)kind='配置'; else if(u.indexOf('.js')>-1)kind='脚本'; else if(u.indexOf('.conf')>-1||u.indexOf('.snippet')>-1)kind='重写';
       modal.querySelector('#m-url-label').textContent=kind+'地址'; copyBtn.textContent='复制'+kind+'地址';
