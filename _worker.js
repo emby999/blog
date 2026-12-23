@@ -178,9 +178,9 @@ ${body}</div><script>
       modal.querySelector('#m-url-label').textContent=kind+'地址'; copyBtn.textContent='复制'+kind+'地址';
       copyBtn.onclick=function(){ navigator.clipboard.writeText(a.href).then(function(){ copyBtn.textContent='已复制 ✓'; }); };
       modal.style.display='flex';
-      fetch('/api/conf-desc?u='+encodeURIComponent(a.href)).then(function(r){return r.text();}).then(function(txt){
+      fetch('/api/item-desc?u='+encodeURIComponent(a.href)).then(function(r){return r.json();}).then(function(d){ if(d&&d.desc){ descEl.textContent=d.desc; } return fetch('/api/conf-desc?u='+encodeURIComponent(a.href)); }).then(function(r){return r.text();}).then(function(txt){
         var m=txt.match(/#!desc\s*=\s*(.+)/);
-        descEl.textContent=m?m[1].trim():'暂无说明';
+        if(descEl.textContent==='加载说明中…') descEl.textContent=m?m[1].trim():'暂无说明';
         var ti=txt.indexOf('[task_local]'); var tm=ti===-1?null:[null,txt.slice(ti+12).trim().split(String.fromCharCode(10))[0]];
         var taskEl=modal.querySelector('#m-task'), taskBtn=modal.querySelector('#m-task-copy');
         if(tm){ taskEl.textContent=tm[1].trim(); modal.querySelector('#m-task-wrap').style.display='block';
@@ -468,6 +468,46 @@ export default {
       await env.KV.put('categories:desc', JSON.stringify(desc));
       return json({ ok: true });
     }
+
+    if (path === '/api/item-desc' && request.method === 'GET') {
+      const u = url.searchParams.get('u') || '';
+      const raw = await env.KV.get('items:desc');
+      const map = raw ? JSON.parse(raw) : {};
+      return json({ desc: map[u] || '' });
+    }
+    if (path === '/api/item-desc-all' && request.method === 'GET') {
+      if (!await isAuthed(request, env)) return json({ error: '未登录' }, 401);
+      const raw = await env.KV.get('items:desc');
+      return json(raw ? JSON.parse(raw) : {});
+    }
+    if (path === '/api/item-desc' && request.method === 'POST') {
+      if (!await isAuthed(request, env)) return json({ error: '未登录' }, 401);
+      const b = await request.json().catch(() => null);
+      if (!b || !b.url) return json({ error: '参数错误' }, 400);
+      const raw = await env.KV.get('items:desc');
+      const map = raw ? JSON.parse(raw) : {};
+      if (b.desc) map[b.url] = String(b.desc); else delete map[b.url];
+      await env.KV.put('items:desc', JSON.stringify(map));
+      return json({ ok: true });
+    }
+    if (path === '/api/items' && request.method === 'GET') {
+      if (!await isAuthed(request, env)) return json({ error: '未登录' }, 401);
+      const index = await getIndex(env);
+      const items = [];
+      for (const it of index) {
+        const raw = await env.KV.get('post:' + it.id);
+        if (!raw) continue;
+        const post = JSON.parse(raw);
+        const lines = String(post.content || '').split(String.fromCharCode(10));
+        let name = '';
+        for (const line of lines) {
+          const t = line.trim();
+          if (t.startsWith('**') && t.endsWith('**')) name = t.slice(2, -2);
+          else if (/^https?:\/\//.test(t)) items.push({ name: name || t, url: t, category: it.category || '' });
+        }
+      }
+      return json(items);
+    }
     if (path.startsWith('/api/posts')) {
       if (!await isAuthed(request, env)) return json({ error: '未登录' }, 401);
       const index = await getIndex(env);
@@ -541,12 +581,12 @@ export default {
         <div class="row"><button class="ghost" onclick="setBgRotate()">开启自动轮播</button><button class="ghost" onclick="document.getElementById('bgFile').click()">上传背景图</button><input type="file" id="bgFile" accept="image/*" style="display:none" onchange="uploadBg(this.files[0])"><span id="bgMsg" class="meta"></span></div>
         <div id="bgGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px;margin-top:12px"></div>
         <h3 style="margin-top:40px">分类排序</h3><p class="meta">拖动分类调整首页顺序（手机可用 ↑↓）；说明框改完点别处自动保存</p><div id="catOrder"></div>
-        <h3 style="margin-top:32px">已发布</h3><p class="meta">拖动文章调整顺序（手机可用 ↑↓）</p><div id="list"></div>
+        <h3 style="margin-top:40px">条目说明</h3><p class="meta">给每个条目写说明，弹窗里优先显示；改完点别处自动保存</p><input id="itemSearch" placeholder="搜索条目" oninput="renderItems()" style="margin-bottom:8px"><div id="itemDescList"></div><h3 style="margin-top:32px">已发布</h3><p class="meta">拖动文章调整顺序（手机可用 ↑↓）</p><div id="list"></div>
         <script>
-        let POSTS=[];let CATDESC={};
+        let POSTS=[];let CATDESC={};let ITEMS=[];let ITEMDESC={};
         async function load(){POSTS=await(await fetch('/api/posts')).json();CATDESC=await(await fetch('/api/category-desc')).json().catch(()=>({}));
           document.getElementById('catList').innerHTML=[...new Set(POSTS.map(p=>p.category).filter(Boolean))].map(c=>'<option value="'+c.replace(/"/g,'&quot;')+'">').join('');
-          renderCats();renderPosts();renderBg();}
+          renderCats();renderPosts();renderBg();ITEMS=await(await fetch('/api/items')).json().catch(()=>[]);ITEMDESC=await(await fetch('/api/item-desc-all')).json().catch(()=>({}));renderItems();}
         function cats(){const seen=[];for(const p of POSTS){const c=p.category||'未分类';if(!seen.includes(c))seen.push(c);}return seen;}
         function renderCats(){const list=cats();
           document.getElementById('catOrder').innerHTML=list.length?list.map((c,i)=>
@@ -567,6 +607,12 @@ export default {
           await fetch('/api/bg-delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})});renderBg();}
         async function setBgRotate(){await fetch('/api/bg-settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'rotate'})});renderBg();}
         async function setBgFixed(id){await fetch('/api/bg-settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'fixed',id})});renderBg();}
+        function renderItems(){const q=(document.getElementById('itemSearch').value||'').toLowerCase();
+          const list=ITEMS.filter(x=>!q||x.name.toLowerCase().includes(q)||x.url.toLowerCase().includes(q)).slice(0,200);
+          document.getElementById('itemDescList').innerHTML=list.length?list.map(x=>
+          '<div class="admin-item"><div style="flex:1"><strong>'+x.name.replace(/</g,'&lt;')+'</strong><div class="meta">'+(x.category||'')+' · '+x.url.replace(/</g,'&lt;')+'</div><input style="margin-top:8px" placeholder="条目说明" data-url="'+x.url.replace(/"/g,'&quot;')+'" value="'+(ITEMDESC[x.url]||'').replace(/"/g,'&quot;')+'" onchange="saveItemDesc(this)"></div></div>').join('')
+          :'<p class="meta">没有条目</p>';}
+        async function saveItemDesc(el){const u=el.getAttribute('data-url');ITEMDESC[u]=el.value;await fetch('/api/item-desc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:u,desc:el.value})});}
         async function saveDesc(el){const c=el.closest('.admin-item').getAttribute('data-cat');CATDESC[c]=el.value;await fetch('/api/category-desc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(CATDESC)});}
         async function moveCat(i,d){const list=cats();const j=i+d;if(j<0||j>=list.length)return;
           [list[i],list[j]]=[list[j],list[i]];
